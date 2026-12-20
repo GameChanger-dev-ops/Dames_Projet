@@ -1,0 +1,13 @@
+﻿from Jenga import *
+
+project("tests")
+    kind("ConsoleApp")
+    language("C++")
+    location("%{wks.location}/tests")
+    files({ "src/**.cpp" })
+    includedirs({
+        "%{wks.location}/regles/include",
+        "%{wks.location}/son/include",
+    })
+    dependson({ "regles", "son" })
+    links({ "regles", "son" })

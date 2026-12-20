@@ -1,0 +1,12 @@
+﻿from Jenga import *
+
+project("reseau")
+    kind("StaticLib")
+    language("C++")
+    location("%{wks.location}/reseau")
+    files({ "include/**.hpp", "src/**.cpp" })
+    includedirs({
+        "%{wks.location}/reseau/include",
+        "%{wks.location}/regles/include",
+    })
+    dependson({ "regles" })

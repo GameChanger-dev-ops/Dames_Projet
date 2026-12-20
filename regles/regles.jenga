@@ -1,0 +1,8 @@
+﻿from Jenga import *
+
+project("regles")
+    kind("StaticLib")
+    language("C++")
+    location("%{wks.location}/regles")
+    files({ "include/**.hpp", "src/**.cpp" })
+    includedirs({ "%{wks.location}/regles/include" })

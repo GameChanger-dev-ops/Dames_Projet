@@ -10,3 +10,6 @@ pyrightconfig.json
 *.so
 *.a
 *.lib
+
+# Kit Nkentseu : chaque membre le pose ici, il ne va pas dans le depot
+Kits/

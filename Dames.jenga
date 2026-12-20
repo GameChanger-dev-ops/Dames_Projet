@@ -15,6 +15,11 @@ with workspace("Dames"):
         TargetArch.X86_64,
     ])
 
+    # Kit NKCanvasReseau 1.1.0 (NKCanvas, NKGui, NKAudio, NKNetwork).
+    # Il n'est pas dans le depot : chaque membre le pose dans Kits/NKCanvasReseau/
+    # (ignore par git) ou dans %LOCALAPPDATA%\Jenga\kits\. Voir README.md.
+    loadkit("NKCanvasReseau")
+
     with project("CrossroadCheckers"):
         windowedapp()
         language("C++")
@@ -26,28 +31,14 @@ with workspace("Dames"):
             "%{wks.location}/regles/include",
             "%{wks.location}/ecran/include",
             "%{wks.location}/son/include",
-            "D:/Canvas-kit-Windows/Canvas/include",
         ])
         dependson(["regles", "ecran", "son", "reseau"])
         links(["regles", "ecran", "son", "reseau"])
         objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
         targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
 
-        with filter("system:Windows && configurations:Debug"):
-            libdirs(["D:/Canvas-kit-Windows/Canvas/lib/Debug-Windows"])
-        with filter("system:Windows && configurations:Release"):
-            libdirs(["D:/Canvas-kit-Windows/Canvas/lib/Release-Windows"])
-
-        links([
-            "NKAudio", "NKCanvas", "NKMedia", "NKGui", "NKImage", "NKWindow",
-            "NKNetwork", "NKStream", "NKEvent", "NKFont", "NKFileSystem",
-            "NKTime", "NKLogger", "NKMath", "NKThreading", "NKContainers",
-            "NKMemory", "NKCore", "NKGlad", "NKPlatform",
-            "winmm", "ws2_32", "user32", "gdi32", "opengl32", "dwmapi",
-            "shell32", "comdlg32", "mf", "mfplat", "mfreadwrite", "mfuuid",
-            "uuid", "ole32", "dinput8", "dxguid", "d3d11", "d3d12", "dxgi",
-            "d3dcompiler", "vulkan-1", "avrt",
-        ])
+        # En-tetes, bibliotheques du kit et bibliotheques systeme, dans le bon ordre de lien.
+        usenkcanvasreseau()
 
         with filter("system:Windows"):
             pass

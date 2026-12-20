@@ -2,6 +2,20 @@
 
 Workspace Jenga genere par NKCode.
 
+## Installer le kit
+
+Le projet utilise le kit **NKCanvasReseau 1.1.0** (NKCanvas, NKGui, NKAudio, NKNetwork),
+version Windows x86_64 compilee par clang 18 / libc++ (le compilateur de NKCode).
+Le kit n'est pas dans le depot : chaque membre l'installe chez lui.
+
+1. Telecharger `NKCanvasReseau-1.1.0-windows-x86_64-clang18-libcxx-statique.zip` depuis
+   https://github.com/Rihen-Universe/Nkentseu-Kits/releases/tag/nkcanvasreseau-v1.1.0
+   (SHA-256 `494cf8e7924c773e6af521b670ce2071d3ea9a90441fe8af956087ea4fe8cd8a`).
+2. Le decompresser et poser le dossier `NKCanvasReseau` dans `Kits/` a la racine du depot
+   (`Kits/NKCanvasReseau/NKCanvasReseau.jenga`), ou une fois pour toutes dans
+   `%LOCALAPPDATA%\Jenga\kits\`. Le dossier `Kits/` est ignore par git.
+3. Au build, Jenga doit afficher `[kit NKCanvasReseau 1.1.0] charge depuis ...`.
+
 ## Build
 
 ```

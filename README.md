@@ -18,6 +18,16 @@ Le kit n'est pas dans le depot : chaque membre l'installe chez lui.
 
 ## Build
 
+Le kit est lie a libc++ : il faut le compilateur de NKCode (llvm-mingw).
+
 ```
-jenga build
+jenga build --toolchain llvm-mingw
+```
+
+## Tests
+
+Tous les tests console (sans fenetre ni son), a lancer avant chaque fusion :
+
+```
+powershell -ExecutionPolicy Bypass -File tests\lancer_tests.ps1
 ```

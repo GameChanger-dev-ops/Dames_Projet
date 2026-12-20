@@ -1,4 +1,5 @@
 #include "regles/Partie.hpp"
+#include "TestSynchro.hpp"
 
 using dames::regles::Case;
 using dames::regles::Couleur;
@@ -48,6 +49,12 @@ int main() {
     if (rechargee.snapshot().numeroTour != p1.snapshot().numeroTour ||
         rechargee.snapshot().pendule.tempsRestantBlanc != p1.snapshot().pendule.tempsRestantBlanc) {
         return 4;
+    }
+
+    // Deux copies de la logique, memes entrees, meme etat final (tests/src/TestSynchro.cpp).
+    const int codeSynchro = testDeuxCopiesIdentiques();
+    if (codeSynchro != 0) {
+        return codeSynchro;
     }
 
     return 0;

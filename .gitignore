@@ -1,0 +1,12 @@
+Build/
+.jenga/
+.nkcode/
+pyrightconfig.json
+.vscode/
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.lib

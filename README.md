@@ -1,2 +1,9 @@
-# Dames_Projet
-Projet de Rihen_academy LV2
+# Dames
+
+Workspace Jenga genere par NKCode.
+
+## Build
+
+```
+jenga build
+```

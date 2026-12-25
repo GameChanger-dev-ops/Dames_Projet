@@ -4,4 +4,5 @@
 |---|---|---|
 | Moteur Nkentseu, kit NKCanvasReseau 1.1.0 | Rihen, https://github.com/Rihen-Universe/Nkentseu-Kits | tout le projet (non recopié dans le dépôt) |
 | Somme de contrôle FNV-1a | algorithme public de Fowler, Noll et Vo | `sauvegarde/src/FormatPartie.cpp` |
+| Test « deux copies identiques » et script des tests (S3) | écrits avec un assistant de programmation par IA, à la demande de Clive | `tests/src/TestSynchro.*`, `tests/lancer_tests.ps1` |
 | Code, tests et textes de la sauvegarde (S4) | écrits avec un assistant de programmation par IA, à la demande de Clive | `sauvegarde/`, `tests/src/TestSauvegarde.*`, `tests/essai_fermeture_brutale.ps1`, la sauvegarde dans `CrossroadCheckers/src/main.cpp`, `FORMAT.md`, décision S4-01, entrée S4 du journal 25P941 |

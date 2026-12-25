@@ -26,20 +26,20 @@ Coup coupSimple(int l1, int c1, int l2, int c2) {
     return coup;
 }
 
-// Une partie entamee, avec les cinq contenus de case possibles.
+// Une partie entamee par de vrais coups : c'est a Noir de jouer.
 SnapshotPartie partieEntamee() {
     Partie partie;
     for (int i = 0; i < 100; ++i) partie.avancerTemps(Partie::PAS_FIXE_SECONDES);
     partie.appliquerCoup(coupSimple(6, 1, 5, 2));
     for (int i = 0; i < 37; ++i) partie.avancerTemps(Partie::PAS_FIXE_SECONDES);
-    SnapshotPartie snap = partie.snapshot();
-    snap.plateau[4][1] = Piece{Couleur::Blanc, TypePiece::Dame};
-    snap.plateau[5][8] = Piece{Couleur::Noir, TypePiece::Dame};
-    return snap;
+    return partie.snapshot();
 }
 
 int testFormat() {
-    const SnapshotPartie avant = partieEntamee();
+    // Deux dames posees a la main, pour ecrire les cinq contenus de case.
+    SnapshotPartie avant = partieEntamee();
+    avant.plateau[4][1] = Piece{Couleur::Blanc, TypePiece::Dame};
+    avant.plateau[5][8] = Piece{Couleur::Noir, TypePiece::Dame};
     uint8 octets[TAILLE_FICHIER];
     encoder(avant, 7, octets);
 
@@ -50,14 +50,17 @@ int testFormat() {
     if (!etatsIdentiques(avant, apres) || sequence != 7) return 31;
 
     // La partie reprise continue exactement comme l'originale.
+    const SnapshotPartie entamee = partieEntamee();
+    encoder(entamee, 8, octets);
+    if (decoder(octets, TAILLE_FICHIER, apres, sequence) != Lecture::Ok) return 37;
     Partie a, b;
-    a.chargerSnapshot(avant);
+    a.chargerSnapshot(entamee);
     b.chargerSnapshot(apres);
     for (int i = 0; i < 200; ++i) {
         a.avancerTemps(Partie::PAS_FIXE_SECONDES);
         b.avancerTemps(Partie::PAS_FIXE_SECONDES);
     }
-    const Coup suite = coupSimple(3, 0, 4, 3);
+    const Coup suite = coupSimple(3, 0, 4, 1);
     if (!a.appliquerCoup(suite) || !b.appliquerCoup(suite)) return 32;
     if (!etatsIdentiques(a.snapshot(), b.snapshot())) return 33;
 

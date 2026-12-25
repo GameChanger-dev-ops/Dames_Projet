@@ -9,8 +9,6 @@ using dames::regles::Partie;
 using dames::regles::SnapshotPartie;
 using dames::regles::TypePiece;
 
-namespace {
-
 // Compare deux etats champ par champ : tout le plateau, le trait, l'etat de
 // la partie, le numero du tour et les deux pendules (egalite exacte : avec un
 // pas de temps fixe, les deux copies font les memes calculs dans le meme ordre).
@@ -28,6 +26,8 @@ bool etatsIdentiques(const SnapshotPartie& a, const SnapshotPartie& b) {
         && a.pendule.tempsRestantNoir == b.pendule.tempsRestantNoir
         && a.pendule.active == b.pendule.active;
 }
+
+namespace {
 
 int compterPieces(const SnapshotPartie& s, Couleur couleur) {
     int n = 0;

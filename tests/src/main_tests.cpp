@@ -1,5 +1,8 @@
 #include "regles/Partie.hpp"
 #include "TestSynchro.hpp"
+#include "TestSauvegarde.hpp"
+
+#include "NKContainers/String/NkString.h"
 
 using dames::regles::Case;
 using dames::regles::Couleur;
@@ -7,7 +10,15 @@ using dames::regles::Coup;
 using dames::regles::Partie;
 using dames::regles::SnapshotPartie;
 
-int main() {
+int main(int argc, char** argv) {
+    // Les deux moities de l'essai de fermeture brutale, lancees par
+    // tests/essai_fermeture_brutale.ps1. Sans argument : les tests.
+    if (argc == 3) {
+        const nkentseu::NkString mode(argv[1]);
+        if (mode == "--ecrire") return ecrireSansFin(argv[2]);
+        if (mode == "--relire") return relireEtAfficher(argv[2]);
+    }
+
     Partie p1;
     Partie p2;
 
@@ -55,6 +66,12 @@ int main() {
     const int codeSynchro = testDeuxCopiesIdentiques();
     if (codeSynchro != 0) {
         return codeSynchro;
+    }
+
+    // Format, fichiers et fil de sauvegarde (tests/src/TestSauvegarde.cpp).
+    const int codeSauvegarde = testSauvegarde();
+    if (codeSauvegarde != 0) {
+        return codeSauvegarde;
     }
 
     return 0;

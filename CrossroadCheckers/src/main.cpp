@@ -3,8 +3,6 @@
 #include "regles/EtatAffichage.hpp"
 #include "ecran/ui/ControleurHud.hpp"
 
-#include <cstdio>
-
 #ifndef NK_MESURE_FPS
 #define NK_MESURE_FPS 1
 #endif
@@ -88,35 +86,34 @@ protected:
         NkCanvasGuiApp::Text(dl, FontTitle(), x, y, "Crossroad Checkers - HUD", colTitle);
         y += hTitle + 8.0f;
 
-        char ligne[192];
-
-        std::snprintf(ligne, sizeof(ligne), "Ecran : %s%s",
-                      nomEcran(modele.ecran),
-                      modele.modeSpectateur ? " [Spectateur]" : "");
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligne, colBody);
+        // Remplace std::snprintf par le formatage moteur (NkString / NkPrintf selon l'en-tete du kit)
+        NkString ligneEcran = NkString::Fmt("Ecran : %s%s",
+                                            nomEcran(modele.ecran),
+                                            modele.modeSpectateur ? " [Spectateur]" : "");
+        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneEcran.CStr(), colBody);
         y += hBody + 4.0f;
 
-        std::snprintf(ligne, sizeof(ligne), "Tour #%d | Trait : %s | Etat : %s",
-                      p.numeroTour, nomCouleur(p.trait), nomEtat(p.etat));
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligne, colBody);
+        NkString ligneTour = NkString::Fmt("Tour #%d | Trait : %s | Etat : %s",
+                                           p.numeroTour, nomCouleur(p.trait), nomEtat(p.etat));
+        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneTour.CStr(), colBody);
         y += hBody + 4.0f;
 
-        std::snprintf(ligne, sizeof(ligne), "Pendules (%s) : Blanc %.1fs | Noir %.1fs",
-                      p.penduleActive ? "active" : "pause",
-                      p.tempsRestantBlanc, p.tempsRestantNoir);
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligne, colBody);
+        NkString lignePendule = NkString::Fmt("Pendules (%s) : Blanc %.1fs | Noir %.1fs",
+                                              p.penduleActive ? "active" : "pause",
+                                              p.tempsRestantBlanc, p.tempsRestantNoir);
+        NkCanvasGuiApp::Text(dl, FontBody(), x, y, lignePendule.CStr(), colBody);
         y += hBody + 4.0f;
 
-        std::snprintf(ligne, sizeof(ligne), "Audio : %s (%.0f%%) | Evenements : %d",
-                      modele.sonCoupe ? "Muet" : "Actif",
-                      modele.volumeGeneral * 100.0f, p.nbEvenements);
-        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligne, colSmall);
+        NkString ligneAudio = NkString::Fmt("Audio : %s (%.0f%%) | Evenements : %d",
+                                            modele.sonCoupe ? "Muet" : "Actif",
+                                            modele.volumeGeneral * 100.0f, p.nbEvenements);
+        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneAudio.CStr(), colSmall);
         y += hSmall + 6.0f;
 
-        std::snprintf(ligne, sizeof(ligne), "Statut : %s%s",
-                      modele.messageStatut ? modele.messageStatut : "",
-                      p.coupEnCoursInvalide ? "  [Coup invalide]" : "");
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligne,
+        NkString ligneStatut = NkString::Fmt("Statut : %s%s",
+                                             modele.messageStatut ? modele.messageStatut : "",
+                                             p.coupEnCoursInvalide ? "  [Coup invalide]" : "");
+        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneStatut.CStr(),
                              p.coupEnCoursInvalide ? colAlert : colBody);
 
 #if NK_MESURE_FPS
@@ -124,11 +121,11 @@ protected:
         const double moyMs = (m_nbFramesMesurees > 0)
             ? (m_sommeMs / static_cast<double>(m_nbFramesMesurees))
             : 0.0;
-        std::snprintf(ligne, sizeof(ligne),
-                      "Mesure Release (N=%llu) : moy %.2f ms | pire %.2f ms",
-                      static_cast<unsigned long long>(m_nbFramesMesurees),
-                      moyMs, m_maxMs);
-        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligne, colSmall);
+        NkString ligneMesure = NkString::Fmt(
+            "Mesure Release (N=%llu) : moy %.2f ms | pire %.2f ms",
+            static_cast<unsigned long long>(m_nbFramesMesurees),
+            moyMs, m_maxMs);
+        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneMesure.CStr(), colSmall);
 #endif
     }
 

@@ -1,12 +1,20 @@
 #include "regles/Partie.hpp"
 
+namespace dames::tests {
+int executerTestsReglesS3();
+}
+
 using dames::regles::Case;
-using dames::regles::Couleur;
 using dames::regles::Coup;
 using dames::regles::Partie;
 using dames::regles::SnapshotPartie;
 
 int main() {
+    const int codeS3 = dames::tests::executerTestsReglesS3();
+    if (codeS3 != 0) {
+        return codeS3;
+    }
+
     Partie p1;
     Partie p2;
 
@@ -34,7 +42,6 @@ int main() {
         p2.effacerEvenements();
     }
 
-    // Convergence de deux instances + équivalence snapshot
     if (p1.snapshot().numeroTour != 10 || p2.snapshot().numeroTour != 10) {
         return 2;
     }

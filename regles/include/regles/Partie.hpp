@@ -52,6 +52,8 @@ struct SnapshotPartie {
     Couleur trait = Couleur::Blanc;
     EtatPartie etat = EtatPartie::EnCours;
     i32 numeroTour = 0;
+    i32 scoreBlanc = 0;
+    i32 scoreNoir = 0;
     Pendule pendule{};
 };
 
@@ -92,6 +94,11 @@ private:
     void initialiserPlateauStandard();
     void pasFixe();
     void pousserEvenement(TypeEvenement type, Couleur joueur, Case a, Case b);
+    i32 maxCapturesDisponibles(Couleur joueur) const;
+    bool trouverMeilleurCoup(Couleur joueur, Case origine, Case destination, Coup& outCoup) const;
+    bool joueurACoupLegal(Couleur joueur) const;
+    i32 compterPieces(Couleur joueur) const;
+    void verifierFinDePartie();
 
     SnapshotPartie m_snapshot{};
     double m_accumulateur = 0.0;

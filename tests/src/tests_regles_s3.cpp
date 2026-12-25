@@ -130,12 +130,14 @@ int executerTestsReglesS3() {
         SnapshotPartie snap = plateauVide(Couleur::Blanc);
         snap.plateau[1][0] = Piece{Couleur::Blanc, TypePiece::Pion};
         snap.plateau[1][2] = Piece{Couleur::Blanc, TypePiece::Pion};
+        snap.plateau[2][3] = Piece{Couleur::Blanc, TypePiece::Pion};  // ferme la prise en (2,3)
+        snap.plateau[7][6] = Piece{Couleur::Blanc, TypePiece::Pion};  // le pion qui joue
         snap.plateau[0][1] = Piece{Couleur::Noir, TypePiece::Pion};
 
         Partie p;
         p.chargerSnapshot(snap);
 
-        Coup coupBlanc{Case{1, 2}, Case{0, 3}, {}, 0, false};
+        Coup coupBlanc{Case{7, 6}, Case{6, 7}, {}, 0, false};
         if (!p.appliquerCoup(coupBlanc)) {
             return 106;
         }

@@ -338,10 +338,11 @@ bool Partie::appliquerCoup(const Coup& coup) {
 
     const Couleur joueur = m_snapshot.trait;
     Piece piece = m_snapshot.plateau[coup.origine.ligne][coup.origine.colonne];
-    m_snapshot.plateau[coup.origine.ligne][coup.origine.colonne] = Piece{};
 
+    // Les prises se calculent tant que la piece est encore sur sa case.
     Coup recalcule{};
     const bool aCapture = trouverMeilleurCoup(joueur, coup.origine, coup.destination, recalcule);
+    m_snapshot.plateau[coup.origine.ligne][coup.origine.colonne] = Piece{};
 
     if (aCapture && recalcule.nbCaptures > 0) {
         for (i32 i = 0; i < recalcule.nbCaptures; ++i) {

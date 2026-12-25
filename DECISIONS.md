@@ -17,3 +17,12 @@
   2. **Isoler `regles/` sans `NKWindow`, `NKCanvas`, `NKAudio` ni `NKNetwork`, et séparer `ecran/` en deux zones distinctes (menus/HUD pour NGOMU YONKEU HERVE PAVEL GABRIEL ; plateau, pièces et animations pour TEFAK MBUNDA CLIVE BERNIE, avec `reseau/` et `tests/`).**
 - **Choix retenu :** **Option 2** — isolation stricte de `regles/` et séparation nette des fichiers d'interface et de modules.
 - **Raison :** Cela permet de tester la logique en console de façon déterministe, de limiter les conflits Git en binôme, de respecter le pas de temps fixe et de faciliter les ajouts futurs sans casser l'existant.
+
+## Décision S4-01 : Deux fichiers de sauvegarde écrits à tour de rôle
+- **Date :** 25 décembre 2026 (Jalon S4)
+- **Problème :** Si le jeu est tué pendant qu'il écrit la sauvegarde, le fichier est coupé et la partie est perdue. Il faut toujours garder une sauvegarde lisible.
+- **Deux options envisagées :**
+  1. **Écrire un fichier temporaire, puis le renommer à la place de l'ancien** (`NkFile::Move`).
+  2. **Garder deux fichiers et écrire à tour de rôle dans l'un et dans l'autre**, avec un numéro et une somme de contrôle ; à la lecture, on prend le plus récent qui est valide.
+- **Choix retenu :** **Option 2** — `partie_0.sav` et `partie_1.sav`.
+- **Raison :** Sous Windows, `NkFile::Move` du kit 1.1.0 échoue si le fichier de destination existe déjà (essayé : il rend `false` et l'ancien fichier reste). Il faudrait donc effacer l'ancienne sauvegarde avant de renommer, et une fermeture à cet instant ne laisserait plus de sauvegarde sous son nom. Avec deux fichiers, on n'efface jamais la dernière bonne sauvegarde. Le prix est un second fichier de 139 octets. Lors de l'essai (30 fermetures brutales), un des deux fichiers était abîmé 11 fois, et l'autre a servi à chaque fois.

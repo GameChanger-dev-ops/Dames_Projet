@@ -2,6 +2,10 @@
 #include "NKCanvas/App/NkCanvasGuiApp.h"
 #include "regles/EtatAffichage.hpp"
 #include "ecran/ui/ControleurHud.hpp"
+#include "sauvegarde/FilSauvegarde.hpp"
+
+#include "NKContainers/String/NkFormat.h"
+#include "NKTime/NkChrono.h"
 
 #ifndef NK_MESURE_FPS
 #define NK_MESURE_FPS 1
@@ -44,7 +48,7 @@ protected:
     bool OnGuiInit() override {
         m_partie.reinitialiser();
         m_hud.ouvrirEcran(dames::ecran::ui::EcranActif::PartieEnCours);
-        m_hud.definirMessage("Partie initialisee");
+        reprendreOuCommencer();
         const auto snap = dames::regles::extraireHudSnapshot(m_partie, false);
         m_hud.synchroniserPartie(snap, /*spectateur=*/false);
         return true;
@@ -62,8 +66,15 @@ protected:
         }
 #endif
         m_partie.avancerTemps(static_cast<double>(deltaTime));
+        sauvegarderSiBesoin(static_cast<double>(deltaTime));
         const auto snap = dames::regles::extraireHudSnapshot(m_partie, m_coupInvalide);
         m_hud.synchroniserPartie(snap, m_modeSpectateur);
+    }
+
+    void OnShutdown() override {
+        // Fermeture normale : la position exacte est ecrite avant de sortir.
+        m_filSauvegarde.deposer(m_partie.snapshot());
+        m_filSauvegarde.arreter();
     }
 
     void OnDraw(nkentseu::nkgui::NkGuiDrawList &dl) override {
@@ -126,10 +137,71 @@ protected:
             static_cast<unsigned long long>(m_nbFramesMesurees),
             moyMs, m_maxMs);
         NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneMesure.CStr(), colSmall);
+
+        y += hSmall + 6.0f;
+        const auto bilan = m_filSauvegarde.bilan();
+        char ligne[192];
+        NkSPrintf(ligne, "Sauvegarde : %u ecrites, %u echecs | pire ecriture %.2f ms (fil) | pire depot %.3f ms (image)",
+                  bilan.ecritures, bilan.echecs, bilan.pireEcritureMs, m_pireDepotMs);
+        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligne, colSmall);
 #endif
     }
 
 private:
+    // Au plus une seconde de pendule perdue si le jeu est tue.
+    static constexpr double PERIODE_SAUVEGARDE_S = 1.0;
+
+    void reprendreOuCommencer() {
+        using dames::sauvegarde::Lecture;
+        const nkentseu::NkPath dossier = dames::sauvegarde::dossierParDefaut();
+        dames::regles::SnapshotPartie snap;
+        nkentseu::uint32 sequence = 0;
+        // Lue une seule fois, avant la premiere image : rien ne peut se figer.
+        const Lecture lecture = dames::sauvegarde::lire(dossier, snap, sequence);
+
+        const char *message = "Nouvelle partie";
+        if (lecture == Lecture::Ok && snap.etat == dames::regles::EtatPartie::EnCours) {
+            m_partie.chargerSnapshot(snap);
+            message = "Partie reprise";
+        } else if (lecture == Lecture::Abimee) {
+            message = "Sauvegarde illisible : nouvelle partie";
+        } else if (lecture == Lecture::VersionInconnue) {
+            // On n'ecrit rien, pour ne pas ecraser la partie d'un jeu plus recent.
+            m_hud.definirMessage("Sauvegarde d'une version plus recente : partie non enregistree");
+            return;
+        }
+        if (!m_filSauvegarde.demarrer(dossier, sequence)) {
+            message = "Sauvegarde impossible : partie non enregistree";
+        }
+        m_hud.definirMessage(message);
+        m_dernierTour = m_partie.snapshot().numeroTour;
+    }
+
+    // Une sauvegarde a chaque coup, a la fin de partie, et chaque seconde pour la pendule.
+    void sauvegarderSiBesoin(double dtSecondes) {
+        const auto &snap = m_partie.snapshot();
+        m_depuisSauvegarde += dtSecondes;
+        const bool change = snap.numeroTour != m_dernierTour || snap.etat != m_dernierEtat;
+        const bool periode = snap.etat == dames::regles::EtatPartie::EnCours
+                          && m_depuisSauvegarde >= PERIODE_SAUVEGARDE_S;
+        if (!change && !periode) return;
+
+        const nkentseu::NkChrono chrono;
+        m_filSauvegarde.deposer(snap);
+        const double ms = chrono.Elapsed().ToMilliseconds();
+        if (ms > m_pireDepotMs) m_pireDepotMs = ms;
+
+        m_depuisSauvegarde = 0.0;
+        m_dernierTour = snap.numeroTour;
+        m_dernierEtat = snap.etat;
+    }
+
+    dames::sauvegarde::FilSauvegarde m_filSauvegarde{};
+    double m_depuisSauvegarde = 0.0;
+    double m_pireDepotMs = 0.0;
+    int m_dernierTour = 0;
+    dames::regles::EtatPartie m_dernierEtat = dames::regles::EtatPartie::EnCours;
+
     dames::regles::Partie m_partie{};
     dames::ecran::ui::ControleurHud m_hud{};
     bool m_modeSpectateur = false;

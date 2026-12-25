@@ -31,3 +31,12 @@ Tous les tests console (sans fenetre ni son), a lancer avant chaque fusion :
 ```
 powershell -ExecutionPolicy Bypass -File tests\lancer_tests.ps1
 ```
+
+Essai de fermeture brutale (tue le jeu 30 fois et verifie que la partie se reprend), apres un build :
+
+```
+powershell -ExecutionPolicy Bypass -File tests\essai_fermeture_brutale.ps1
+```
+
+La partie en cours est gardee dans `%APPDATA%\CrossroadCheckers\` (voir FORMAT.md). Pour repartir
+d'une partie neuve, effacer ce dossier.

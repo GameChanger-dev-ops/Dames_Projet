@@ -17,7 +17,7 @@
 - **Modules responsables :**
   - `ecran/` (plateau et pièces) : rendu 2D du damier 10×10, affichage des pions et des dames couronnées, surbrillance des cases/coups possibles, et animation pièce par pièce des rafles via `NKCanvas` et `NKImage` (cadencée indépendamment du temps d'image).
   - `reseau/` : mode deux joueurs en réseau local via `NKNetwork` (hébergement et connexion par adresse IP), diffusion de l'état de la partie aux spectateurs en cours de partie, tolérance aux pertes de messages, mesure de latence et reprise après coupure de connexion avec maintien des pendules.
-  - `tests/` et persistance : tests console automatisés sans fenêtre ni son (scénario rejoué, non-divergence de deux instances de `regles/`, sauvegarde/rechargement), sauvegarde résistante aux fermetures brutales (`FORMAT.md`), gestion des fils de travail (`NKThreading`) et assemblage de la livraison Release.
+  - `tests/` et persistance (`sauvegarde/`) : tests console automatisés sans fenêtre ni son (scénario rejoué, non-divergence de deux instances de `regles/`, sauvegarde/rechargement), sauvegarde résistante aux fermetures brutales (`FORMAT.md`), gestion des fils de travail (`NKThreading`) et assemblage de la livraison Release.
 
 ## Documentation et suivi partagés
 - `docs/FICHE.md`, `DECISIONS.md`, `MESURES.md`, `CREDITS.md`, `FORMAT.md`, `docs/TESTS.md`, `RAPPORT.md` : maintenus conjointement selon les modules concernés.

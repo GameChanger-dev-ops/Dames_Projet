@@ -31,9 +31,10 @@ with workspace("Dames"):
             "%{wks.location}/regles/include",
             "%{wks.location}/ecran/include",
             "%{wks.location}/son/include",
+            "%{wks.location}/sauvegarde/include",
         ])
-        dependson(["regles", "ecran", "son", "reseau"])
-        links(["regles", "ecran", "son", "reseau"])
+        dependson(["regles", "ecran", "son", "reseau", "sauvegarde"])
+        links(["regles", "ecran", "son", "reseau", "sauvegarde"])
         objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
         targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
 
@@ -99,14 +100,32 @@ with workspace("Dames"):
         objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
         targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
 
+    with project("sauvegarde"):
+        staticlib()
+        language("C++")
+        cppdialect("C++17")
+        location("sauvegarde/")
+        files(["include/**.hpp", "src/**.cpp"])
+        includedirs(["include", "%{wks.location}/regles/include"])
+        dependson(["regles"])
+        links(["regles"])
+        objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        usenkcanvasreseau(["NKFileSystem", "NKThreading", "NKTime"])
+
     with project("tests"):
         consoleapp()
         language("C++")
         cppdialect("C++17")
         location("tests/")
         files(["src/**.cpp"])
-        includedirs(["%{wks.location}/regles/include", "%{wks.location}/son/include"])
-        dependson(["regles", "son"])
-        links(["regles", "son"])
+        includedirs([
+            "%{wks.location}/regles/include",
+            "%{wks.location}/son/include",
+            "%{wks.location}/sauvegarde/include",
+        ])
+        dependson(["regles", "son", "sauvegarde"])
+        links(["regles", "son", "sauvegarde"])
         objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
         targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        usenkcanvasreseau(["NKFileSystem", "NKThreading", "NKTime"])

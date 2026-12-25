@@ -4,8 +4,11 @@
 
 #include "NKContainers/String/NkString.h"
 
+namespace dames::tests {
+int executerTestsReglesS3();
+}
+
 using dames::regles::Case;
-using dames::regles::Couleur;
 using dames::regles::Coup;
 using dames::regles::Partie;
 using dames::regles::SnapshotPartie;
@@ -19,20 +22,25 @@ int main(int argc, char** argv) {
         if (mode == "--relire") return relireEtAfficher(argv[2]);
     }
 
+    const int codeS3 = dames::tests::executerTestsReglesS3();
+    if (codeS3 != 0) {
+        return codeS3;
+    }
+
     Partie p1;
     Partie p2;
 
     const Coup coups[10] = {
         Coup{Case{6, 1}, Case{5, 0}, {}, 0, false},
         Coup{Case{3, 0}, Case{4, 1}, {}, 0, false},
-        Coup{Case{6, 3}, Case{5, 2}, {}, 0, false},
-        Coup{Case{3, 2}, Case{4, 3}, {}, 0, false},
-        Coup{Case{6, 5}, Case{5, 4}, {}, 0, false},
-        Coup{Case{3, 4}, Case{4, 5}, {}, 0, false},
-        Coup{Case{6, 7}, Case{5, 6}, {}, 0, false},
-        Coup{Case{3, 6}, Case{4, 7}, {}, 0, false},
-        Coup{Case{6, 9}, Case{5, 8}, {}, 0, false},
-        Coup{Case{3, 8}, Case{4, 9}, {}, 0, false},
+        Coup{Case{6, 3}, Case{5, 4}, {}, 0, false},
+        Coup{Case{2, 1}, Case{3, 0}, {}, 0, false},
+        Coup{Case{6, 5}, Case{5, 6}, {}, 0, false},
+        Coup{Case{1, 0}, Case{2, 1}, {}, 0, false},
+        Coup{Case{6, 7}, Case{5, 8}, {}, 0, false},
+        Coup{Case{0, 1}, Case{1, 0}, {}, 0, false},
+        Coup{Case{5, 8}, Case{4, 9}, {}, 0, false},
+        Coup{Case{3, 4}, Case{4, 3}, {}, 0, false},
     };
 
     for (int i = 0; i < 10; ++i) {
@@ -46,7 +54,6 @@ int main(int argc, char** argv) {
         p2.effacerEvenements();
     }
 
-    // Convergence de deux instances + équivalence snapshot
     if (p1.snapshot().numeroTour != 10 || p2.snapshot().numeroTour != 10) {
         return 2;
     }

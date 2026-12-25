@@ -1,7 +1,7 @@
 # Crossroad Checkers — *Les dames du carrefour, en réseau* (AN2-J16)
 
 ## Nom et concept
-**Crossroad Checkers** (*Les dames du carrefour, en réseau*) est un jeu de dames internationales sur damier de 10×10 (100 cases), développé avec le moteur **Nkentseu** (`NKCode 1.7.1`, kit `NKCanvasReseau 1.0.1`). Il transpose l'esprit d'une partie disputée autour d'un damier de carrefour : deux joueurs s'affrontent sur leurs machines respectives tandis que des spectateurs peuvent rejoindre la partie en cours pour suivre l'action.
+**Crossroad Checkers** (*Les dames du carrefour, en réseau*) est un jeu de dames internationales sur damier de 10×10 (100 cases), développé avec le moteur **Nkentseu** (`NKCode 1.7.1`, kit `NKCanvasReseau 1.1.1`). Il transpose l'esprit d'une partie disputée autour d'un damier de carrefour : deux joueurs s'affrontent sur leurs machines respectives tandis que des spectateurs peuvent rejoindre la partie en cours pour suivre l'action.
 
 ## But
 Éliminer toutes les pièces adverses ou laisser l'adversaire sans aucun coup légal, tout en gérant son propre temps de réflexion à la pendule.

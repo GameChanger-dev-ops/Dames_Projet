@@ -3,7 +3,7 @@
 ## Informations générales
 - **Sujet :** AN2-J16 — *Les dames du carrefour, en réseau* (**Crossroad Checkers**)
 - **Classe / Cours :** AN2 — ANI-2053
-- **Kit et outils :** NKCode 1.7.1, kit NKCanvasReseau 1.0.1, Jenga
+- **Kit et outils :** NKCode 1.7.1, kit NKCanvasReseau 1.1.1, Jenga
 
 ## Membres et responsabilités arrêtées en S1
 

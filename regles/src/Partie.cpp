@@ -68,15 +68,10 @@ void explorerChaines(
                 }
             }
             copie[r][c] = Piece{};
-            bool promu = false;
-            TypePiece nextType = TypePiece::Pion;
-            if ((joueur == Couleur::Blanc && lr == 0) || (joueur == Couleur::Noir && lr == 9)) {
-                nextType = TypePiece::Dame;
-                promu = true;
-            }
-            copie[lr][lc] = Piece{joueur, nextType};
+            // Passer sur la derniere rangee ne promeut pas : le pion continue en pion.
+            copie[lr][lc] = Piece{joueur, TypePiece::Pion};
 
-            explorerChaines(copie, joueur, lr, lc, estDame || promu, utilisee, courantCaps, courantCount + 1, meilleur);
+            explorerChaines(copie, joueur, lr, lc, false, utilisee, courantCaps, courantCount + 1, meilleur);
             utilisee[mr][mc] = false;
         } else {
             i32 cr = r + dr;

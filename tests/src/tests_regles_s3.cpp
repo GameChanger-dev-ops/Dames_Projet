@@ -166,6 +166,24 @@ int executerTestsReglesS3() {
         }
     }
 
+    // 8) Un pion qui atteint la derniere rangee en pleine rafle continue en pion
+    {
+        SnapshotPartie snap = plateauVide(Couleur::Blanc);
+        snap.plateau[2][3] = Piece{Couleur::Blanc, TypePiece::Pion};
+        snap.plateau[1][4] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[3][8] = Piece{Couleur::Noir, TypePiece::Pion};  // a portee d'une dame seulement
+
+        Partie p;
+        p.chargerSnapshot(snap);
+
+        // Une seule prise, puis le pion est promu parce que son coup finit la.
+        Coup prise{Case{2, 3}, Case{0, 5}, {}, 0, false};
+        if (!p.appliquerCoup(prise) || p.snapshot().scoreBlanc != 1 ||
+            p.snapshot().plateau[0][5].type != TypePiece::Dame) {
+            return 108;
+        }
+    }
+
     return 0;
 }
 

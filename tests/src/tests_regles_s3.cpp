@@ -184,6 +184,24 @@ int executerTestsReglesS3() {
         }
     }
 
+    // 9) Deux rafles aussi longues : le joueur choisit celle qu'il veut
+    {
+        SnapshotPartie snap = plateauVide(Couleur::Blanc);
+        snap.plateau[5][4] = Piece{Couleur::Blanc, TypePiece::Pion};
+        snap.plateau[4][3] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[4][5] = Piece{Couleur::Noir, TypePiece::Pion};
+
+        Partie gauche;
+        gauche.chargerSnapshot(snap);
+        Partie droite;
+        droite.chargerSnapshot(snap);
+
+        if (!gauche.appliquerCoup(Coup{Case{5, 4}, Case{3, 2}, {}, 0, false}) ||
+            !droite.appliquerCoup(Coup{Case{5, 4}, Case{3, 6}, {}, 0, false})) {
+            return 109;
+        }
+    }
+
     return 0;
 }
 

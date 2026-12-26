@@ -26,6 +26,7 @@ public:
     void ouvrirEcran(EcranActif cible);
     void synchroniserPartie(const dames::regles::HudSnapshot& snap, bool spectateur);
     void definirMessage(const char* message);
+    void definirAudio(float volume, bool coupe);
     const ModeleHud& modele() const { return m_modele; }
 
 private:

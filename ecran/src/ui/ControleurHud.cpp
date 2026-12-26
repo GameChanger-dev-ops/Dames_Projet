@@ -15,4 +15,9 @@ void ControleurHud::definirMessage(const char* message) {
     m_modele.messageStatut = (message != nullptr) ? message : "";
 }
 
+void ControleurHud::definirAudio(float volume, bool coupe) {
+    m_modele.volumeGeneral = volume;
+    m_modele.sonCoupe = coupe;
+}
+
 } // namespace dames::ecran::ui

@@ -3,6 +3,8 @@
 #include "regles/EtatAffichage.hpp"
 #include "ecran/ui/ControleurHud.hpp"
 #include "sauvegarde/FilSauvegarde.hpp"
+#include "son/GestionnaireAudio.hpp"
+#include "NKGui/Widgets/NkGuiWidgets.h"
 
 #include "NKContainers/String/NkFormat.h"
 #include "NKTime/NkChrono.h"
@@ -49,6 +51,8 @@ protected:
         m_partie.reinitialiser();
         m_hud.ouvrirEcran(dames::ecran::ui::EcranActif::PartieEnCours);
         reprendreOuCommencer();
+        m_audio.initialiser(dames::sauvegarde::dossierParDefaut());
+        m_hud.definirAudio(m_audio.reglages().volumeEffets, m_audio.reglages().coupe);
         const auto snap = dames::regles::extraireHudSnapshot(m_partie, false);
         m_hud.synchroniserPartie(snap, /*spectateur=*/false);
         return true;
@@ -67,6 +71,12 @@ protected:
 #endif
         m_partie.avancerTemps(static_cast<double>(deltaTime));
         sauvegarderSiBesoin(static_cast<double>(deltaTime));
+        // Les reglages sont ecrits au plus une fois par seconde, pas a chaque pixel du curseur.
+        m_depuisReglages += static_cast<double>(deltaTime);
+        if (m_depuisReglages >= PERIODE_SAUVEGARDE_S) {
+            m_audio.sauvegarderSiModifie();
+            m_depuisReglages = 0.0;
+        }
         const auto snap = dames::regles::extraireHudSnapshot(m_partie, m_coupInvalide);
         m_hud.synchroniserPartie(snap, m_modeSpectateur);
     }
@@ -75,6 +85,7 @@ protected:
         // Fermeture normale : la position exacte est ecrite avant de sortir.
         m_filSauvegarde.deposer(m_partie.snapshot());
         m_filSauvegarde.arreter();
+        m_audio.arreter();
     }
 
     void OnDraw(nkentseu::nkgui::NkGuiDrawList &dl) override {
@@ -97,34 +108,39 @@ protected:
         NkCanvasGuiApp::Text(dl, FontTitle(), x, y, "Crossroad Checkers - HUD", colTitle);
         y += hTitle + 8.0f;
 
-        // Remplace std::snprintf par le formatage moteur (NkString / NkPrintf selon l'en-tete du kit)
-        NkString ligneEcran = NkString::Fmt("Ecran : %s%s",
+        // NkSPrintf comprend les formats %s et %d ; NkString::Fmt ne les remplace pas.
+        char ligneEcran[192];
+        NkSPrintf(ligneEcran, "Ecran : %s%s",
                                             nomEcran(modele.ecran),
                                             modele.modeSpectateur ? " [Spectateur]" : "");
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneEcran.CStr(), colBody);
+        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneEcran, colBody);
         y += hBody + 4.0f;
 
-        NkString ligneTour = NkString::Fmt("Tour #%d | Trait : %s | Etat : %s",
+        char ligneTour[192];
+        NkSPrintf(ligneTour, "Tour #%d | Trait : %s | Etat : %s",
                                            p.numeroTour, nomCouleur(p.trait), nomEtat(p.etat));
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneTour.CStr(), colBody);
+        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneTour, colBody);
         y += hBody + 4.0f;
 
-        NkString lignePendule = NkString::Fmt("Pendules (%s) : Blanc %.1fs | Noir %.1fs",
+        char lignePendule[192];
+        NkSPrintf(lignePendule, "Pendules (%s) : Blanc %.1fs | Noir %.1fs",
                                               p.penduleActive ? "active" : "pause",
                                               p.tempsRestantBlanc, p.tempsRestantNoir);
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, lignePendule.CStr(), colBody);
+        NkCanvasGuiApp::Text(dl, FontBody(), x, y, lignePendule, colBody);
         y += hBody + 4.0f;
 
-        NkString ligneAudio = NkString::Fmt("Audio : %s (%.0f%%) | Evenements : %d",
+        char ligneAudio[192];
+        NkSPrintf(ligneAudio, "Audio : %s (%.0f%%) | Evenements : %d",
                                             modele.sonCoupe ? "Muet" : "Actif",
                                             modele.volumeGeneral * 100.0f, p.nbEvenements);
-        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneAudio.CStr(), colSmall);
+        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneAudio, colSmall);
         y += hSmall + 6.0f;
 
-        NkString ligneStatut = NkString::Fmt("Statut : %s%s",
+        char ligneStatut[192];
+        NkSPrintf(ligneStatut, "Statut : %s%s",
                                              modele.messageStatut ? modele.messageStatut : "",
                                              p.coupEnCoursInvalide ? "  [Coup invalide]" : "");
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneStatut.CStr(),
+        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneStatut,
                              p.coupEnCoursInvalide ? colAlert : colBody);
 
 #if NK_MESURE_FPS
@@ -132,11 +148,11 @@ protected:
         const double moyMs = (m_nbFramesMesurees > 0)
             ? (m_sommeMs / static_cast<double>(m_nbFramesMesurees))
             : 0.0;
-        NkString ligneMesure = NkString::Fmt(
-            "Mesure Release (N=%llu) : moy %.2f ms | pire %.2f ms",
+        char ligneMesure[192];
+        NkSPrintf(ligneMesure, "Mesure Release (N=%llu) : moy %.2f ms | pire %.2f ms",
             static_cast<unsigned long long>(m_nbFramesMesurees),
             moyMs, m_maxMs);
-        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneMesure.CStr(), colSmall);
+        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneMesure, colSmall);
 
         y += hSmall + 6.0f;
         const auto bilan = m_filSauvegarde.bilan();
@@ -145,11 +161,40 @@ protected:
                   bilan.ecritures, bilan.echecs, bilan.pireEcritureMs, m_pireDepotMs);
         NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligne, colSmall);
 #endif
+
+        dessinerReglagesSon(x, y + hSmall + 16.0f);
     }
 
 private:
     // Au plus une seconde de pendule perdue si le jeu est tue.
     static constexpr double PERIODE_SAUVEGARDE_S = 1.0;
+
+    // La coquille ne transmet pas la souris aux widgets NKGui : on le fait ici.
+    bool OnPointer(const nkentseu::NkPointer &pointer) override {
+        using nkentseu::NkPointerPhase;
+        auto &entree = Gui().input;
+        entree.mousePos = {pointer.x / EchelleRendu(), pointer.y / EchelleRendu()};
+        if (pointer.phase == NkPointerPhase::NK_POINTER_DOWN) {
+            entree.AddMouseButtonEvent(0, true);
+        } else if (pointer.phase == NkPointerPhase::NK_POINTER_UP ||
+                   pointer.phase == NkPointerPhase::NK_POINTER_CANCEL) {
+            entree.AddMouseButtonEvent(0, false);
+        }
+        return false;
+    }
+
+    void dessinerReglagesSon(float x, float y) {
+        namespace gui = nkentseu::nkgui;
+        if (!gui::BeginPanel(Gui(), "Reglages du son", gui::NkRect{x, y, 420.0f, 180.0f})) return;
+        float musique = m_audio.reglages().volumeMusique;
+        float effets = m_audio.reglages().volumeEffets;
+        bool coupe = m_audio.reglages().coupe;
+        if (gui::SliderFloat(Gui(), "Musique", musique, 0.0f, 1.0f)) m_audio.definirVolumeMusique(musique);
+        if (gui::SliderFloat(Gui(), "Effets", effets, 0.0f, 1.0f)) m_audio.definirVolumeEffets(effets);
+        if (gui::Checkbox(Gui(), "Couper le son", coupe)) m_audio.definirCoupe(coupe);
+        gui::EndPanel(Gui());
+        m_hud.definirAudio(m_audio.reglages().volumeEffets, m_audio.reglages().coupe);
+    }
 
     void reprendreOuCommencer() {
         using dames::sauvegarde::Lecture;
@@ -197,6 +242,8 @@ private:
     }
 
     dames::sauvegarde::FilSauvegarde m_filSauvegarde{};
+    dames::son::GestionnaireAudio m_audio{};
+    double m_depuisReglages = 0.0;
     double m_depuisSauvegarde = 0.0;
     double m_pireDepotMs = 0.0;
     int m_dernierTour = 0;

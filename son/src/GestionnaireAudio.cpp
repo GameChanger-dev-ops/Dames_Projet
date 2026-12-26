@@ -1,5 +1,8 @@
 #include "son/GestionnaireAudio.hpp"
 
+#include "NKFileSystem/NkDirectory.h"
+#include "NKFileSystem/NkFile.h"
+
 // Intégration moteur NKAudio (à relier aux handles chargés depuis ressources/audio/)
 #if defined(DAMES_HAS_NKAUDIO)
 #include "NKAudio/NkAudio.hpp"
@@ -15,39 +18,13 @@ float clamp01(float v) {
     return v;
 }
 
-void copierChaine(char* dst, int taille, const char* src) {
-    if (!dst || taille <= 0) return;
-    int i = 0;
-    if (src) {
-        while (i < taille - 1 && src[i] != '\0') {
-            dst[i] = src[i];
-            ++i;
-        }
-    }
-    dst[i] = '\0';
-}
-
-bool chainesEgales(const char* a, const char* b) {
-    if (!a || !b) return false;
-    int i = 0;
-    while (a[i] != '\0' && b[i] != '\0') {
-        if (a[i] != b[i]) return false;
-        ++i;
-    }
-    return a[i] == b[i];
-}
-
 } // namespace
 
-GestionnaireAudio::GestionnaireAudio() {
-    copierChaine(m_cheminConfig, sizeof(m_cheminConfig), "ressources/audio.cfg");
-}
+GestionnaireAudio::GestionnaireAudio() = default;
 
-bool GestionnaireAudio::initialiser(const char* cheminConfig) {
-    if (cheminConfig && cheminConfig[0] != '\0') {
-        copierChaine(m_cheminConfig, sizeof(m_cheminConfig), cheminConfig);
-    }
-    chargerReglages(m_cheminConfig);
+bool GestionnaireAudio::initialiser(const nkentseu::NkPath& dossier) {
+    m_dossier = dossier;
+    chargerReglages(m_dossier);  // fichier absent ou abime : reglages par defaut
     m_initialise = true;
     appliquerVolumes();
     demarrerMusique();
@@ -55,9 +32,14 @@ bool GestionnaireAudio::initialiser(const char* cheminConfig) {
 }
 
 void GestionnaireAudio::arreter() {
+    if (!m_initialise) return;
     arreterMusique();
-    sauvegarderReglages(m_cheminConfig);
+    sauvegarderSiModifie();
     m_initialise = false;
+}
+
+void GestionnaireAudio::sauvegarderSiModifie() {
+    if (m_initialise && m_modifie && sauvegarderReglages(m_dossier)) m_modifie = false;
 }
 
 EffetAudio GestionnaireAudio::mapperEvenement(TypeEvenement type) {
@@ -106,19 +88,19 @@ void GestionnaireAudio::arreterMusique() {
 void GestionnaireAudio::definirVolumeMusique(float vol) {
     m_reglages.volumeMusique = clamp01(vol);
     appliquerVolumes();
-    sauvegarderReglages(m_cheminConfig);
+    m_modifie = true;
 }
 
 void GestionnaireAudio::definirVolumeEffets(float vol) {
     m_reglages.volumeEffets = clamp01(vol);
     appliquerVolumes();
-    sauvegarderReglages(m_cheminConfig);
+    m_modifie = true;
 }
 
 void GestionnaireAudio::definirCoupe(bool coupe) {
     m_reglages.coupe = coupe;
     appliquerVolumes();
-    sauvegarderReglages(m_cheminConfig);
+    m_modifie = true;
 }
 
 void GestionnaireAudio::appliquerVolumes() {
@@ -130,16 +112,25 @@ void GestionnaireAudio::appliquerVolumes() {
 #endif
 }
 
-bool GestionnaireAudio::chargerReglages(const char* chemin) {
-    // Lecture légère sans stdio : à brancher sur l'API fichier moteur si nécessaire
-    (void)chemin;
-    return false;
+bool GestionnaireAudio::chargerReglages(const nkentseu::NkPath& dossier) {
+    const nkentseu::NkPath chemin = dossier / "reglages.sav";
+    if (!nkentseu::NkFile::Exists(chemin)) return false;
+    nkentseu::NkFile fichier(chemin, nkentseu::NkFileMode::NK_READ_BINARY);
+    if (!fichier.IsOpen()) return false;
+    // Un octet de plus, pour refuser un fichier trop long.
+    unsigned char octets[TAILLE_REGLAGES + 1];
+    const auto lus = fichier.Read(octets, sizeof(octets));
+    return decoderReglages(octets, static_cast<int>(lus), m_reglages);
 }
 
-bool GestionnaireAudio::sauvegarderReglages(const char* chemin) const {
-    if (!chemin || chemin[0] == '\0') return false;
-    if (chainesEgales(chemin, "")) return false;
-    return true;
+bool GestionnaireAudio::sauvegarderReglages(const nkentseu::NkPath& dossier) const {
+    using nkentseu::NkDirectory;
+    if (!NkDirectory::Exists(dossier) && !NkDirectory::CreateRecursive(dossier)) return false;
+    unsigned char octets[TAILLE_REGLAGES];
+    encoderReglages(m_reglages, octets);
+    nkentseu::NkFile fichier(dossier / "reglages.sav", nkentseu::NkFileMode::NK_WRITE_BINARY);
+    if (!fichier.IsOpen()) return false;
+    return fichier.Write(octets, TAILLE_REGLAGES) == TAILLE_REGLAGES;
 }
 
 } // namespace dames::son

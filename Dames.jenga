@@ -75,6 +75,7 @@ with workspace("Dames"):
         links(["regles"])
         objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
         targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        usenkcanvasreseau(["NKFileSystem"])
 
     with project("ecran"):
         staticlib()

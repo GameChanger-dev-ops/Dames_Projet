@@ -1,6 +1,7 @@
 #include "regles/Partie.hpp"
 #include "TestSynchro.hpp"
 #include "TestSauvegarde.hpp"
+#include "TestReglages.hpp"
 
 #include "NKContainers/String/NkString.h"
 
@@ -79,6 +80,12 @@ int main(int argc, char** argv) {
     const int codeSauvegarde = testSauvegarde();
     if (codeSauvegarde != 0) {
         return codeSauvegarde;
+    }
+
+    // Reglages du son : format et fichier (tests/src/TestReglages.cpp).
+    const int codeReglages = testReglages();
+    if (codeReglages != 0) {
+        return codeReglages;
     }
 
     return 0;

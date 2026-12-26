@@ -1,6 +1,8 @@
 #pragma once
 
+#include "NKFileSystem/NkPath.h"
 #include "regles/Partie.hpp"
+#include "son/FormatReglages.hpp"
 
 namespace dames::son {
 
@@ -16,17 +18,12 @@ enum class EffetAudio {
     CoupRefuse
 };
 
-struct ReglagesAudio {
-    float volumeMusique = 0.6f;
-    float volumeEffets = 0.8f;
-    bool coupe = false;
-};
-
 class GestionnaireAudio {
 public:
     GestionnaireAudio();
 
-    bool initialiser(const char* cheminConfig = "ressources/audio.cfg");
+    // `dossier` : la ou se trouve reglages.sav.
+    bool initialiser(const nkentseu::NkPath& dossier);
     void arreter();
 
     void traiterEvenement(const EvenementRegles& ev);
@@ -42,8 +39,10 @@ public:
     EffetAudio dernierEffet() const { return m_dernierEffet; }
     bool musiqueActive() const { return m_musiqueActive; }
 
-    bool chargerReglages(const char* chemin);
-    bool sauvegarderReglages(const char* chemin) const;
+    bool chargerReglages(const nkentseu::NkPath& dossier);
+    bool sauvegarderReglages(const nkentseu::NkPath& dossier) const;
+    // N'ecrit que si un reglage a change depuis la derniere ecriture.
+    void sauvegarderSiModifie();
 
 private:
     static EffetAudio mapperEvenement(TypeEvenement type);
@@ -53,7 +52,8 @@ private:
     EffetAudio m_dernierEffet = EffetAudio::Aucun;
     bool m_initialise = false;
     bool m_musiqueActive = false;
-    char m_cheminConfig[260]{};
+    nkentseu::NkPath m_dossier;
+    bool m_modifie = false;
 };
 
 } // namespace dames::son

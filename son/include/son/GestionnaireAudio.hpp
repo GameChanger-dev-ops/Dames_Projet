@@ -1,5 +1,6 @@
 #pragma once
 
+#include "NKAudio/NkAudio.h"
 #include "NKFileSystem/NkPath.h"
 #include "regles/Partie.hpp"
 #include "son/FormatReglages.hpp"
@@ -26,6 +27,12 @@ public:
     bool initialiser(const nkentseu::NkPath& dossier);
     void arreter();
 
+    // Demarre NKAudio et charge les fichiers de `dossier`. Sans carte son ou sans
+    // fichiers, le jeu continue en silence.
+    bool chargerSons(const char* dossier);
+    // A appeler a chaque image : enchaine les deux musiques de partie.
+    void mettreAJour();
+
     void traiterEvenement(const EvenementRegles& ev);
     void jouerEffet(EffetAudio effet);
     void demarrerMusique();
@@ -45,6 +52,12 @@ public:
     void sauvegarderSiModifie();
 
 private:
+    static constexpr int NB_EFFETS = 5;
+    static constexpr int NB_VARIANTES = 4;
+    static constexpr int NB_MUSIQUES = 2;
+
+    void lancerPiste();
+
     static EffetAudio mapperEvenement(TypeEvenement type);
     void appliquerVolumes();
 
@@ -54,6 +67,15 @@ private:
     bool m_musiqueActive = false;
     nkentseu::NkPath m_dossier;
     bool m_modifie = false;
+
+    bool m_moteurPret = false;
+    nkentseu::audio::AudioSample m_effets[NB_EFFETS][NB_VARIANTES]{};
+    int m_nbVariantes[NB_EFFETS]{};
+    int m_derniereVariante[NB_EFFETS] = {-1, -1, -1, -1, -1};
+    unsigned int m_graine = 0x2053u;
+    nkentseu::audio::AudioSample m_musiques[NB_MUSIQUES]{};
+    nkentseu::audio::AudioHandle m_voixMusique{};
+    int m_piste = 0;
 };
 
 } // namespace dames::son

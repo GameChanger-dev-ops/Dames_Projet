@@ -52,6 +52,7 @@ protected:
         m_hud.ouvrirEcran(dames::ecran::ui::EcranActif::PartieEnCours);
         reprendreOuCommencer();
         m_audio.initialiser(dames::sauvegarde::dossierParDefaut());
+        m_audio.chargerSons("ressources/sons");
         m_hud.definirAudio(m_audio.reglages().volumeEffets, m_audio.reglages().coupe);
         const auto snap = dames::regles::extraireHudSnapshot(m_partie, false);
         m_hud.synchroniserPartie(snap, /*spectateur=*/false);
@@ -70,6 +71,12 @@ protected:
         }
 #endif
         m_partie.avancerTemps(static_cast<double>(deltaTime));
+        // Les evenements de la logique declenchent les bruitages.
+        for (int i = 0; i < m_partie.nombreEvenements(); ++i) {
+            m_audio.traiterEvenement(m_partie.evenement(i));
+        }
+        m_partie.effacerEvenements();
+        m_audio.mettreAJour();
         sauvegarderSiBesoin(static_cast<double>(deltaTime));
         // Les reglages sont ecrits au plus une fois par seconde, pas a chaque pixel du curseur.
         m_depuisReglages += static_cast<double>(deltaTime);
@@ -163,6 +170,7 @@ protected:
 #endif
 
         dessinerReglagesSon(x, y + hSmall + 16.0f);
+        dessinerEssaiSons(x + 440.0f, y + hSmall + 16.0f);
     }
 
 private:
@@ -181,6 +189,19 @@ private:
             entree.AddMouseButtonEvent(0, false);
         }
         return false;
+    }
+
+    // Essai des bruitages tant que le plateau n'est pas jouable.
+    void dessinerEssaiSons(float x, float y) {
+        namespace gui = nkentseu::nkgui;
+        using dames::son::EffetAudio;
+        if (!gui::BeginPanel(Gui(), "Essai des sons", gui::NkRect{x, y, 260.0f, 250.0f})) return;
+        if (gui::Button(Gui(), "Deplacement")) m_audio.jouerEffet(EffetAudio::Deplacement);
+        if (gui::Button(Gui(), "Capture")) m_audio.jouerEffet(EffetAudio::Capture);
+        if (gui::Button(Gui(), "Promotion")) m_audio.jouerEffet(EffetAudio::Promotion);
+        if (gui::Button(Gui(), "Fin de partie")) m_audio.jouerEffet(EffetAudio::FinPartie);
+        if (gui::Button(Gui(), "Coup refuse")) m_audio.jouerEffet(EffetAudio::CoupRefuse);
+        gui::EndPanel(Gui());
     }
 
     void dessinerReglagesSon(float x, float y) {

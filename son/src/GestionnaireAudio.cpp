@@ -2,11 +2,11 @@
 
 #include "NKFileSystem/NkDirectory.h"
 #include "NKFileSystem/NkFile.h"
+#include "NKContainers/String/NkFormat.h"
 
-// Intégration moteur NKAudio (à relier aux handles chargés depuis ressources/audio/)
-#if defined(DAMES_HAS_NKAUDIO)
-#include "NKAudio/NkAudio.hpp"
-#endif
+#include "son/ChoixVariante.hpp"
+
+#include <time.h>
 
 namespace dames::son {
 
@@ -36,6 +36,65 @@ void GestionnaireAudio::arreter() {
     arreterMusique();
     sauvegarderSiModifie();
     m_initialise = false;
+    if (!m_moteurPret) return;
+    // Le moteur s'arrete avant qu'on libere les sons qu'il peut encore lire.
+    nkentseu::audio::AudioEngine::Instance().Shutdown();
+    for (auto& effet : m_effets) {
+        for (auto& son : effet) {
+            if (son.IsValid()) nkentseu::audio::AudioLoader::Free(son);
+        }
+    }
+    for (auto& musique : m_musiques) {
+        if (musique.IsValid()) nkentseu::audio::AudioLoader::Free(musique);
+    }
+    m_moteurPret = false;
+}
+
+bool GestionnaireAudio::chargerSons(const char* dossier) {
+    using nkentseu::audio::AudioLoader;
+    if (m_moteurPret) return true;
+    if (!nkentseu::audio::AudioEngine::Instance().Initialize()) return false;
+    m_moteurPret = true;
+    m_graine = static_cast<unsigned int>(time(nullptr)) | 1u;  // jamais 0
+
+    // Meme ordre que EffetAudio, sans Aucun.
+    const char* noms[NB_EFFETS] = {"deplacement", "capture", "promotion", "fin_partie", "refus"};
+    const nkentseu::NkPath base(dossier);
+    for (int e = 0; e < NB_EFFETS; ++e) {
+        m_nbVariantes[e] = 0;
+        for (int v = 0; v < NB_VARIANTES; ++v) {
+            char nom[64];
+            nkentseu::NkSPrintf(nom, "%s_%d.wav", noms[e], v + 1);
+            const nkentseu::NkPath chemin = base / nom;
+            if (!nkentseu::NkFile::Exists(chemin)) continue;
+            auto son = AudioLoader::Load(chemin.CStr());
+            if (son.IsValid()) m_effets[e][m_nbVariantes[e]++] = son;
+        }
+    }
+    const char* pistes[NB_MUSIQUES] = {"partie1.ogg", "partie2.ogg"};
+    for (int i = 0; i < NB_MUSIQUES; ++i) {
+        const nkentseu::NkPath chemin = base / pistes[i];
+        if (nkentseu::NkFile::Exists(chemin)) m_musiques[i] = AudioLoader::Load(chemin.CStr());
+    }
+    if (m_musiqueActive) lancerPiste();
+    return true;
+}
+
+void GestionnaireAudio::lancerPiste() {
+    m_voixMusique = {};
+    if (!m_moteurPret || !m_musiques[m_piste].IsValid()) return;
+    nkentseu::audio::VoiceParams params;
+    params.volume = m_reglages.coupe ? 0.0f : m_reglages.volumeMusique;
+    params.bus = "Music";
+    m_voixMusique = nkentseu::audio::AudioEngine::Instance().Play(m_musiques[m_piste], params);
+}
+
+void GestionnaireAudio::mettreAJour() {
+    if (!m_musiqueActive || !m_voixMusique.IsValid()) return;
+    if (nkentseu::audio::AudioEngine::Instance().IsPlaying(m_voixMusique)) return;
+    // Piste finie : on passe a l'autre.
+    m_piste = (m_piste + 1) % NB_MUSIQUES;
+    lancerPiste();
 }
 
 void GestionnaireAudio::sauvegarderSiModifie() {
@@ -65,24 +124,27 @@ void GestionnaireAudio::jouerEffet(EffetAudio effet) {
     if (!m_initialise || m_reglages.coupe || effet == EffetAudio::Aucun) {
         return;
     }
-#if defined(DAMES_HAS_NKAUDIO)
-    // Déclenchement NKAudio selon l'effet (Deplacement, Capture, Promotion, FinPartie, CoupRefuse)
-#endif
+    if (!m_moteurPret) return;
+    const int e = static_cast<int>(effet) - 1;
+    if (m_nbVariantes[e] == 0) return;
+    const int v = choisirVariante(m_graine, m_derniereVariante[e], m_nbVariantes[e]);
+    m_derniereVariante[e] = v;
+    nkentseu::audio::VoiceParams params;
+    params.volume = m_reglages.volumeEffets;
+    nkentseu::audio::AudioEngine::Instance().Play(m_effets[e][v], params);
 }
 
 void GestionnaireAudio::demarrerMusique() {
     m_musiqueActive = true;
-    if (!m_initialise || m_reglages.coupe) return;
-#if defined(DAMES_HAS_NKAUDIO)
-    // Lecture en boucle de la musique de fond via NKAudio
-#endif
+    lancerPiste();
 }
 
 void GestionnaireAudio::arreterMusique() {
     m_musiqueActive = false;
-#if defined(DAMES_HAS_NKAUDIO)
-    // Arrêt de la musique de fond via NKAudio
-#endif
+    if (m_moteurPret && m_voixMusique.IsValid()) {
+        nkentseu::audio::AudioEngine::Instance().Stop(m_voixMusique);
+    }
+    m_voixMusique = {};
 }
 
 void GestionnaireAudio::definirVolumeMusique(float vol) {
@@ -104,12 +166,10 @@ void GestionnaireAudio::definirCoupe(bool coupe) {
 }
 
 void GestionnaireAudio::appliquerVolumes() {
-#if defined(DAMES_HAS_NKAUDIO)
-    const float mus = m_reglages.coupe ? 0.0f : m_reglages.volumeMusique;
-    const float sfx = m_reglages.coupe ? 0.0f : m_reglages.volumeEffets;
-    (void)mus;
-    (void)sfx;
-#endif
+    // Son coupe : la musique continue a volume nul et reprend au meme endroit.
+    if (!m_moteurPret || !m_voixMusique.IsValid()) return;
+    const float volume = m_reglages.coupe ? 0.0f : m_reglages.volumeMusique;
+    nkentseu::audio::AudioEngine::Instance().SetVolume(m_voixMusique, volume);
 }
 
 bool GestionnaireAudio::chargerReglages(const nkentseu::NkPath& dossier) {

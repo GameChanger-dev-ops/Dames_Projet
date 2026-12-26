@@ -34,6 +34,7 @@ struct Menu {
     // Une seule selection pour la souris et le clavier.
     int sel = 0, nb = 0, nbAvant = 1;
     bool valider = false, bouge = false;
+    float32 mx = 0.0f, my = 0.0f;  // souris dans la fenetre ; sx, sy sont en unites de maquette
     int lateral = 0;  // fleches gauche (-1) et droite (+1)
     gui::NkRect halo{0, 0, 0, 0};
 
@@ -147,8 +148,9 @@ struct Menu {
             fondPret[etape] = image.Load(chemin, 4) &&
                 app.TeleverserImage(0x44414D00u + static_cast<unsigned>(etape), image.Pixels(), image.Width(), image.Height());
         } else if (etape == NB_FONDS) {
-            echelles[0] = s;
-            for (int j = 0; j < 2; ++j) {
+            // Un seul jeu de polices, a la taille de la maquette agrandie au besoin en plein ecran.
+            (void)s;
+            for (int j = 0; j < 1; ++j) {
                 const float32 k = echelles[j] * app.EchelleRendu();
                 gui::NkGuiFont *polices[3] = {&titres[j], &textes[j], &lettres[j]};
                 const float32 tailles[3] = {92.0f, 26.0f, 205.0f};
@@ -219,12 +221,30 @@ struct Menu {
         return alpha > 0.5f && active(r, survole && clavier);
     }
 
+    // Tout se dessine a la taille de la maquette (hauteur 900), puis les sommets sont
+    // mis a l'echelle : textes et formes retrecissent ensemble, quelle que soit la fenetre.
     Action dessiner(gui::NkGuiDrawList &dl, float32 w, float32 h, bool peutReprendre, Choix &choix) {
-        anglais = choix.langue == 2;
-        const float32 s = fminf(w / 1440.0f, h / 900.0f);
-        nb = 0;
-        jeu = s > echelles[0] * 1.1f ? 1 : 0;
+        const float32 k = fminf(w / 1440.0f, h / 900.0f);
+        const float32 oy = (h - 900.0f * k) * 0.5f;
+        sx = mx / k;
+        sy = (my - oy) / k;
         dessinerFond(dl, w, h);
+        const auto debut = dl.vtx.Size();
+        dl.PushClipRect(gui::NkRect{-20000.0f, -20000.0f, 40000.0f, 40000.0f}, false);
+        const Action action = dessinerContenu(dl, w / k, peutReprendre, choix);
+        dl.PopClipRect();
+        for (auto i = debut; i < dl.vtx.Size(); ++i) {
+            dl.vtx[i].pos.x *= k;
+            dl.vtx[i].pos.y = oy + dl.vtx[i].pos.y * k;
+        }
+        if (charge() && fondu < 0.99f) dl.AddRectFilled(gui::NkRect{0, 0, w, h}, teinte(18, 14, 20, 1.0f - fondu));
+        return action;
+    }
+
+    Action dessinerContenu(gui::NkGuiDrawList &dl, float32 w, bool peutReprendre, Choix &choix) {
+        anglais = choix.langue == 2;
+        const float32 s = 1.0f;
+        nb = 0;
         dessinerTitre(dl, s);
         if (!charge()) {
             dessinerChargement(dl, s);
@@ -273,7 +293,6 @@ struct Menu {
         lateral = 0;
         // Fondu d'entree apres le chargement.
         fondu = glisser(fondu, 1.0f, dt, 6.0f);
-        if (fondu < 0.99f) dl.AddRectFilled(gui::NkRect{0, 0, w, h}, teinte(18, 14, 20, 1.0f - fondu));
         return action;
     }
 };

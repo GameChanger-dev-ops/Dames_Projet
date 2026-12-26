@@ -269,8 +269,8 @@ private:
         auto &entree = Gui().input;
         entree.mousePos = {pointer.x / EchelleRendu(), pointer.y / EchelleRendu()};
         m_menu.bouge = true;
-        m_menu.sx = entree.mousePos.x;
-        m_menu.sy = entree.mousePos.y;
+        m_menu.mx = entree.mousePos.x;
+        m_menu.my = entree.mousePos.y;
         if (pointer.phase == NkPointerPhase::NK_POINTER_DOWN) m_menu.clic = m_menu.appuye = true;
         if (pointer.phase == NkPointerPhase::NK_POINTER_UP || pointer.phase == NkPointerPhase::NK_POINTER_CANCEL)
             m_menu.appuye = false;

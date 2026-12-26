@@ -28,7 +28,7 @@ void encoderReglages(const ReglagesAudio& r, unsigned char (&octets)[TAILLE_REGL
     octets[5] = pourCent(r.volumeMusique);
     octets[6] = pourCent(r.volumeEffets);
     // Bit 0 : son coupe. Bits 1 et 2 : langue. Un ancien fichier (0 ou 1) reste lisible.
-    octets[7] = static_cast<unsigned char>((r.coupe ? 1 : 0) | (r.langue << 1));
+    octets[7] = static_cast<unsigned char>((r.coupe ? 1 : 0) | (r.langue << 1) | (r.pleinEcran ? 8 : 0));
     octets[8] = controle(octets);
 }
 
@@ -38,11 +38,12 @@ bool decoderReglages(const unsigned char* octets, int taille, ReglagesAudio& r) 
         if (octets[i] != SIGNATURE[i]) return false;
     }
     if (octets[4] != VERSION || octets[8] != controle(octets)) return false;
-    if (octets[5] > 100 || octets[6] > 100 || octets[7] > 5) return false;
+    if (octets[5] > 100 || octets[6] > 100 || octets[7] > 13 || ((octets[7] >> 1) & 3) > 2) return false;
     r.volumeMusique = octets[5] / 100.0f;
     r.volumeEffets = octets[6] / 100.0f;
     r.coupe = (octets[7] & 1) != 0;
-    r.langue = octets[7] >> 1;
+    r.langue = (octets[7] >> 1) & 3;
+    r.pleinEcran = (octets[7] & 8) != 0;
     return true;
 }
 

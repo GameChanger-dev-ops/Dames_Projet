@@ -5,6 +5,7 @@
 #include "sauvegarde/FilSauvegarde.hpp"
 #include "son/GestionnaireAudio.hpp"
 #include "Menu.hpp"
+#include "PleinEcran.hpp"
 #include "NKGui/Widgets/NkGuiWidgets.h"
 
 #include "NKContainers/String/NkFormat.h"
@@ -113,6 +114,19 @@ protected:
 
     // Echap : revient au menu, ou ferme les reglages.
     bool OnKeyPress(const nkentseu::NkKeyPressEvent &event) override {
+        if (event.GetKey() == nkentseu::NkKey::NK_F11) {
+            basculerPleinEcran(!m_audio.reglages().pleinEcran);
+            return true;
+        }
+        if (m_auMenu && m_menu.charge()) {
+            using nkentseu::NkKey;
+            const auto t = event.GetKey();
+            if (t == NkKey::NK_UP) { m_menu.fleche(-1); return true; }
+            if (t == NkKey::NK_DOWN) { m_menu.fleche(1); return true; }
+            if (t == NkKey::NK_LEFT) { m_menu.lateral = -1; return true; }
+            if (t == NkKey::NK_RIGHT) { m_menu.lateral = 1; return true; }
+            if (t == NkKey::NK_ENTER || t == NkKey::NK_SPACE) { m_menu.valider = true; return true; }
+        }
         if (event.GetKey() != nkentseu::NkKey::NK_ESCAPE) return false;
         if (m_auMenu) m_menu.reglages = m_menu.confirmer = false;
         m_auMenu = true;
@@ -120,8 +134,19 @@ protected:
         return true;
     }
 
+    void basculerPleinEcran(bool actif) {
+        dames::fenetre::pleinEcran(actif);
+        m_audio.definirPleinEcran(actif);
+    }
+
     void dessinerMenu(nkentseu::nkgui::NkGuiDrawList &dl) {
         const float w = LargeurLogique(), h = HauteurLogique();
+        // Au premier affichage la fenetre existe : on la prepare.
+        if (!m_fenetrePrete) {
+            dames::fenetre::preparer();
+            dames::fenetre::pleinEcran(m_audio.reglages().pleinEcran);
+            m_fenetrePrete = true;
+        }
         if (m_menu.etape < dames::menu::Menu::NB_ETAPES && m_menu.temps > 0.1f) {
             if (m_menu.etape == dames::menu::Menu::NB_ETAPES - 1) {
                 m_audio.chargerSons("ressources/sons");
@@ -135,13 +160,14 @@ protected:
         const bool peutReprendre = p.numeroTour > 0 && p.etat == dames::regles::EtatPartie::EnCours;
         const auto &r = m_audio.reglages();
         dames::menu::Choix choix{r.volumeMusique, r.volumeEffets, r.coupe,
-                                 r.langue != 0 ? r.langue : langueDuSysteme()};
+                                 r.langue != 0 ? r.langue : langueDuSysteme(), r.pleinEcran};
         const dames::menu::Choix avant = choix;
         const auto action = m_menu.dessiner(dl, w, h, peutReprendre, choix);
         if (choix.musique != avant.musique) m_audio.definirVolumeMusique(choix.musique);
         if (choix.effets != avant.effets) m_audio.definirVolumeEffets(choix.effets);
         if (choix.coupe != avant.coupe) m_audio.definirCoupe(choix.coupe);
         if (choix.langue != avant.langue) m_audio.definirLangue(choix.langue);
+        if (choix.pleinEcran != avant.pleinEcran) basculerPleinEcran(choix.pleinEcran);
         if (action == dames::menu::Action::NouvellePartie) m_partie.reinitialiser();
         if (action == dames::menu::Action::NouvellePartie || action == dames::menu::Action::Reprendre) {
             m_auMenu = false;
@@ -242,6 +268,7 @@ private:
         using nkentseu::NkPointerPhase;
         auto &entree = Gui().input;
         entree.mousePos = {pointer.x / EchelleRendu(), pointer.y / EchelleRendu()};
+        m_menu.bouge = true;
         m_menu.sx = entree.mousePos.x;
         m_menu.sy = entree.mousePos.y;
         if (pointer.phase == NkPointerPhase::NK_POINTER_DOWN) m_menu.clic = m_menu.appuye = true;
@@ -331,6 +358,7 @@ private:
     dames::son::GestionnaireAudio m_audio{};
     dames::menu::Menu m_menu{};
     bool m_auMenu = true;
+    bool m_fenetrePrete = false;
     double m_depuisReglages = 0.0;
     double m_depuisSauvegarde = 0.0;
     double m_pireDepotMs = 0.0;

@@ -6,6 +6,7 @@
 
 #include "son/ChoixVariante.hpp"
 
+#include <math.h>
 #include <time.h>
 
 namespace dames::son {
@@ -98,15 +99,34 @@ void GestionnaireAudio::musiqueMenu(bool auMenu) {
     m_auMenu = auMenu;
     if (!m_musiqueActive) return;
     if (m_moteurPret && m_voixMusique.IsValid()) nkentseu::audio::AudioEngine::Instance().Stop(m_voixMusique);
+    if (m_moteurPret && m_voixSortante.IsValid()) nkentseu::audio::AudioEngine::Instance().Stop(m_voixSortante);
+    m_voixSortante = {};
     lancerPiste();
 }
 
 void GestionnaireAudio::mettreAJour() {
+    constexpr float FONDU_S = 4.0f;  // recouvre les fins de piste qui s'eteignent
     if (!m_musiqueActive || !m_voixMusique.IsValid()) return;
-    if (nkentseu::audio::AudioEngine::Instance().IsPlaying(m_voixMusique)) return;
-    // Piste finie : on passe a l'autre.
-    m_piste = (m_piste + 1) % NB_MUSIQUES;
+    auto &moteur = nkentseu::audio::AudioEngine::Instance();
+    const float volume = m_reglages.coupe ? 0.0f : m_reglages.volumeMusique;
+    const float pos = moteur.GetPlaybackPosition(m_voixMusique);
+    if (m_voixSortante.IsValid()) {
+        // Fondu a puissance constante entre l'ancienne voix et la nouvelle.
+        const float t = pos >= FONDU_S ? 1.0f : pos / FONDU_S;
+        moteur.SetVolume(m_voixMusique, volume * sinf(t * 1.5708f));
+        if (t < 1.0f) {
+            moteur.SetVolume(m_voixSortante, volume * cosf(t * 1.5708f));
+            return;
+        }
+        moteur.Stop(m_voixSortante);
+        m_voixSortante = {};
+    }
+    const auto &son = m_auMenu ? m_menu : m_musiques[m_piste];
+    if (moteur.IsPlaying(m_voixMusique) && son.GetDuration() - pos > FONDU_S) return;
+    m_voixSortante = m_voixMusique;
+    if (!m_auMenu) m_piste = (m_piste + 1) % NB_MUSIQUES;
     lancerPiste();
+    if (m_voixMusique.IsValid()) moteur.SetVolume(m_voixMusique, 0.0f);
 }
 
 void GestionnaireAudio::sauvegarderSiModifie() {

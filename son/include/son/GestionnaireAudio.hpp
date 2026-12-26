@@ -34,6 +34,10 @@ public:
     void mettreAJour();
     // Musique du menu (menu.ogg) ou les deux pistes de partie.
     void musiqueMenu(bool auMenu);
+    void definirPleinEcran(bool actif) {
+        m_reglages.pleinEcran = actif;
+        m_modifie = true;
+    }
     void definirLangue(int langue) {
         m_reglages.langue = langue;
         m_modifie = true;
@@ -82,6 +86,7 @@ private:
     nkentseu::audio::AudioSample m_musiques[NB_MUSIQUES]{};
     nkentseu::audio::AudioHandle m_voixMusique{};
     int m_piste = 0;
+    nkentseu::audio::AudioHandle m_voixSortante{};
     nkentseu::audio::AudioSample m_menu{};
     bool m_auMenu = false;
 };

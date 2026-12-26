@@ -26,3 +26,9 @@
   2. **Garder deux fichiers et écrire à tour de rôle dans l'un et dans l'autre**, avec un numéro et une somme de contrôle ; à la lecture, on prend le plus récent qui est valide.
 - **Choix retenu :** **Option 2** — `partie_0.sav` et `partie_1.sav`.
 - **Raison :** Sous Windows, `NkFile::Move` du kit 1.1.0 échoue si le fichier de destination existe déjà (essayé : il rend `false` et l'ancien fichier reste). Il faudrait donc effacer l'ancienne sauvegarde avant de renommer, et une fermeture à cet instant ne laisserait plus de sauvegarde sous son nom. Avec deux fichiers, on n'efface jamais la dernière bonne sauvegarde. Le prix est un second fichier de 139 octets. Lors de l'essai (30 fermetures brutales), un des deux fichiers était abîmé 11 fois, et l'autre a servi à chaque fois.
+## S4-02 : où enregistrer les réglages du son
+- Problème : le volume et la coupure du son doivent être conservés d'un lancement à l'autre.
+- Option A : les mettre dans le fichier de la partie. Un seul fichier à gérer, mais une nouvelle partie ou un fichier abîmé ferait aussi perdre les réglages, et le format de partie changerait.
+- Option B : les mettre dans un fichier à part, reglages.sav, avec sa version et un octet de contrôle.
+- Choix : option B.
+- Raison : les réglages sont une préférence du joueur et non un élément de la partie. Ils restent les mêmes quand une nouvelle partie commence, et la sauvegarde de partie n'a pas à changer.

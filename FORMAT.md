@@ -44,9 +44,17 @@ Limite : l'essai couvre un jeu tué, pas une coupure de courant.
 - la fraction de pas de temps en attente (moins de 1/60 s) ;
 - la liste des événements, qui ne sert qu'aux sons et aux animations.
 
-Les réglages et les meilleurs scores ne sont pas encore enregistrés.
+Les meilleurs scores ne sont pas encore enregistrés.
 
 ## Changer le format
 
 Augmenter `VERSION_FORMAT`, garder la lecture de la version 1 dans `decoder`, et
 ajouter un test qui ouvre un fichier de version 1.
+
+## Reglages du son : `reglages.sav`, version 1, 9 octets
+
+Dans le meme dossier que la partie : signature `DSON` (4 octets), version (1), volume de la
+musique de 0 a 100 (1), volume des effets de 0 a 100 (1), son coupe 0 ou 1 (1), octet de
+controle egal a la somme des huit precedents (1). Un fichier absent, coupe ou modifie donne
+les reglages par defaut. Il est ecrit au plus une fois par seconde apres un changement, et a la
+fermeture normale.

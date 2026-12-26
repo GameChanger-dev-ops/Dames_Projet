@@ -5,6 +5,7 @@
 #include "sauvegarde/FilSauvegarde.hpp"
 #include "son/GestionnaireAudio.hpp"
 #include "Menu.hpp"
+#include "Jeu.hpp"
 #include "PleinEcran.hpp"
 #include "NKGui/Widgets/NkGuiWidgets.h"
 
@@ -171,6 +172,7 @@ protected:
         if (action == dames::menu::Action::NouvellePartie) m_partie.reinitialiser();
         if (action == dames::menu::Action::NouvellePartie || action == dames::menu::Action::Reprendre) {
             m_auMenu = false;
+            m_jeu.oublier();
             m_menu.reglages = m_menu.jouerOuvert = false;
             m_audio.musiqueMenu(false);
         }
@@ -182,81 +184,20 @@ protected:
             dessinerMenu(dl);
             return;
         }
-        using namespace nkentseu;
-        using namespace nkentseu::renderer;
-        const auto &modele = m_hud.modele();
-        const auto &p = modele.partie;
-
-        const nkgui::NkColor colTitle{245, 245, 250, 255};
-        const nkgui::NkColor colBody{220, 224, 232, 255};
-        const nkgui::NkColor colSmall{170, 178, 192, 255};
-        const nkgui::NkColor colAlert{240, 110, 110, 255};
-
-        const float32 x = 24.0f;
-        float32 y = 24.0f;
-        const float32 hTitle = NkCanvasGuiApp::LineH(FontTitle(), 24.0f);
-        const float32 hBody  = NkCanvasGuiApp::LineH(FontBody(), 18.0f);
-        const float32 hSmall = NkCanvasGuiApp::LineH(FontSmall(), 14.0f);
-
-        NkCanvasGuiApp::Text(dl, FontTitle(), x, y, "Crossroad Checkers - HUD", colTitle);
-        y += hTitle + 8.0f;
-
-        // NkSPrintf comprend les formats %s et %d ; NkString::Fmt ne les remplace pas.
-        char ligneEcran[192];
-        NkSPrintf(ligneEcran, "Ecran : %s%s",
-                                            nomEcran(modele.ecran),
-                                            modele.modeSpectateur ? " [Spectateur]" : "");
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneEcran, colBody);
-        y += hBody + 4.0f;
-
-        char ligneTour[192];
-        NkSPrintf(ligneTour, "Tour #%d | Trait : %s | Etat : %s",
-                                           p.numeroTour, nomCouleur(p.trait), nomEtat(p.etat));
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneTour, colBody);
-        y += hBody + 4.0f;
-
-        char lignePendule[192];
-        NkSPrintf(lignePendule, "Pendules (%s) : Blanc %.1fs | Noir %.1fs",
-                                              p.penduleActive ? "active" : "pause",
-                                              p.tempsRestantBlanc, p.tempsRestantNoir);
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, lignePendule, colBody);
-        y += hBody + 4.0f;
-
-        char ligneAudio[192];
-        NkSPrintf(ligneAudio, "Audio : %s (%.0f%%) | Evenements : %d",
-                                            modele.sonCoupe ? "Muet" : "Actif",
-                                            modele.volumeGeneral * 100.0f, p.nbEvenements);
-        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneAudio, colSmall);
-        y += hSmall + 6.0f;
-
-        char ligneStatut[192];
-        NkSPrintf(ligneStatut, "Statut : %s%s",
-                                             modele.messageStatut ? modele.messageStatut : "",
-                                             p.coupEnCoursInvalide ? "  [Coup invalide]" : "");
-        NkCanvasGuiApp::Text(dl, FontBody(), x, y, ligneStatut,
-                             p.coupEnCoursInvalide ? colAlert : colBody);
-
-#if NK_MESURE_FPS
-        y += hBody + 10.0f;
-        const double moyMs = (m_nbFramesMesurees > 0)
-            ? (m_sommeMs / static_cast<double>(m_nbFramesMesurees))
-            : 0.0;
-        char ligneMesure[192];
-        NkSPrintf(ligneMesure, "Mesure Release (N=%llu) : moy %.2f ms | pire %.2f ms",
-            static_cast<unsigned long long>(m_nbFramesMesurees),
-            moyMs, m_maxMs);
-        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligneMesure, colSmall);
-
-        y += hSmall + 6.0f;
-        const auto bilan = m_filSauvegarde.bilan();
-        char ligne[192];
-        NkSPrintf(ligne, "Sauvegarde : %u ecrites, %u echecs | pire ecriture %.2f ms (fil) | pire depot %.3f ms (image)",
-                  bilan.ecritures, bilan.echecs, bilan.pireEcritureMs, m_pireDepotMs);
-        NkCanvasGuiApp::Text(dl, FontSmall(), x, y, ligne, colSmall);
-#endif
-
-        dessinerReglagesSon(x, y + hSmall + 16.0f);
-        dessinerEssaiSons(x + 440.0f, y + hSmall + 16.0f);
+        const int langue = m_audio.reglages().langue != 0 ? m_audio.reglages().langue : langueDuSysteme();
+        const auto action = m_jeu.dessiner(dl, LargeurLogique(), HauteurLogique(), m_partie, FontTitle(), FontBody(),
+                                           m_menu.mx, m_menu.my, m_menu.clic, langue == 2);
+        m_menu.clic = false;
+        using dames::menu::ActionJeu;
+        if (action == ActionJeu::Refus) m_audio.jouerEffet(dames::son::EffetAudio::CoupRefuse);
+        if (action == ActionJeu::Rejouer) {
+            m_partie.reinitialiser();
+            m_jeu.oublier();
+        }
+        if (action == ActionJeu::Menu) {
+            m_auMenu = true;
+            m_audio.musiqueMenu(true);
+        }
     }
 
 private:
@@ -281,32 +222,6 @@ private:
             entree.AddMouseButtonEvent(0, false);
         }
         return false;
-    }
-
-    // Essai des bruitages tant que le plateau n'est pas jouable.
-    void dessinerEssaiSons(float x, float y) {
-        namespace gui = nkentseu::nkgui;
-        using dames::son::EffetAudio;
-        if (!gui::BeginPanel(Gui(), "Essai des sons", gui::NkRect{x, y, 260.0f, 250.0f})) return;
-        if (gui::Button(Gui(), "Deplacement")) m_audio.jouerEffet(EffetAudio::Deplacement);
-        if (gui::Button(Gui(), "Capture")) m_audio.jouerEffet(EffetAudio::Capture);
-        if (gui::Button(Gui(), "Promotion")) m_audio.jouerEffet(EffetAudio::Promotion);
-        if (gui::Button(Gui(), "Fin de partie")) m_audio.jouerEffet(EffetAudio::FinPartie);
-        if (gui::Button(Gui(), "Coup refuse")) m_audio.jouerEffet(EffetAudio::CoupRefuse);
-        gui::EndPanel(Gui());
-    }
-
-    void dessinerReglagesSon(float x, float y) {
-        namespace gui = nkentseu::nkgui;
-        if (!gui::BeginPanel(Gui(), "Reglages du son", gui::NkRect{x, y, 420.0f, 180.0f})) return;
-        float musique = m_audio.reglages().volumeMusique;
-        float effets = m_audio.reglages().volumeEffets;
-        bool coupe = m_audio.reglages().coupe;
-        if (gui::SliderFloat(Gui(), "Musique", musique, 0.0f, 1.0f)) m_audio.definirVolumeMusique(musique);
-        if (gui::SliderFloat(Gui(), "Effets", effets, 0.0f, 1.0f)) m_audio.definirVolumeEffets(effets);
-        if (gui::Checkbox(Gui(), "Couper le son", coupe)) m_audio.definirCoupe(coupe);
-        gui::EndPanel(Gui());
-        m_hud.definirAudio(m_audio.reglages().volumeEffets, m_audio.reglages().coupe);
     }
 
     void reprendreOuCommencer() {
@@ -357,6 +272,7 @@ private:
     dames::sauvegarde::FilSauvegarde m_filSauvegarde{};
     dames::son::GestionnaireAudio m_audio{};
     dames::menu::Menu m_menu{};
+    dames::menu::Jeu m_jeu{};
     bool m_auMenu = true;
     bool m_fenetrePrete = false;
     double m_depuisReglages = 0.0;

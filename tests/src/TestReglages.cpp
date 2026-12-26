@@ -2,6 +2,7 @@
 
 #include "NKFileSystem/NkDirectory.h"
 #include "NKFileSystem/NkFile.h"
+#include "son/ChoixVariante.hpp"
 #include "son/GestionnaireAudio.hpp"
 
 using namespace dames::son;
@@ -25,6 +26,18 @@ int testReglages() {
         octets[i] ^= 0x10;
         if (decoderReglages(octets, i, apres)) return 63;
     }
+
+    // Variantes : jamais deux fois de suite, et les quatre finissent par sortir.
+    unsigned int graine = 2053u;
+    int derniere = -1;
+    int vues = 0;
+    for (int i = 0; i < 200; ++i) {
+        const int v = choisirVariante(graine, derniere, 4);
+        if (v < 0 || v > 3 || v == derniere) return 67;
+        vues |= 1 << v;
+        derniere = v;
+    }
+    if (vues != 15) return 68;
 
     // Par le disque : un gestionnaire ecrit, un autre relit.
     const NkPath dossier = NkDirectory::GetTempDirectory() / "dames_test_reglages";

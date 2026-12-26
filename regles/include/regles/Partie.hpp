@@ -89,6 +89,8 @@ public:
 
     const SnapshotPartie& snapshot() const { return m_snapshot; }
     i32 nombreEvenements() const { return m_nbEvenements; }
+    // i de 0 a nombreEvenements() - 1.
+    const EvenementRegles& evenement(i32 i) const { return m_evenements[i]; }
 
 private:
     void initialiserPlateauStandard();

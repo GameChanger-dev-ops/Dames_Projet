@@ -68,7 +68,6 @@ void explorerChaines(
                 }
             }
             copie[r][c] = Piece{};
-            copie[mr][mc] = Piece{};
             bool promu = false;
             TypePiece nextType = TypePiece::Pion;
             if ((joueur == Couleur::Blanc && lr == 0) || (joueur == Couleur::Noir && lr == 9)) {
@@ -104,7 +103,6 @@ void explorerChaines(
                     }
                 }
                 copie[r][c] = Piece{};
-                copie[cr][cc] = Piece{};
                 copie[lr][lc] = Piece{joueur, TypePiece::Dame};
 
                 explorerChaines(copie, joueur, lr, lc, true, utilisee, courantCaps, courantCount + 1, meilleur);

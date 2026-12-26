@@ -146,6 +146,26 @@ int executerTestsReglesS3() {
         }
     }
 
+    // 7) Les pieces prises restent sur le damier jusqu'a la fin de la rafle
+    {
+        SnapshotPartie snap = plateauVide(Couleur::Blanc);
+        snap.plateau[0][1] = Piece{Couleur::Blanc, TypePiece::Dame};
+        snap.plateau[9][4] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[7][2] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[3][4] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[1][8] = Piece{Couleur::Noir, TypePiece::Pion};
+
+        Partie p;
+        p.chargerSnapshot(snap);
+
+        // Deux prises au maximum. En enlevant les pions au fur et a mesure,
+        // la dame en trouverait une troisieme.
+        Coup rafle{Case{0, 1}, Case{0, 9}, {}, 0, false};
+        if (!p.appliquerCoup(rafle) || p.snapshot().scoreBlanc != 2) {
+            return 107;
+        }
+    }
+
     return 0;
 }
 

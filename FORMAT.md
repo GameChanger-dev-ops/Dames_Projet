@@ -54,7 +54,7 @@ ajouter un test qui ouvre un fichier de version 1.
 ## Reglages du son : `reglages.sav`, version 1, 9 octets
 
 Dans le meme dossier que la partie : signature `DSON` (4 octets), version (1), volume de la
-musique de 0 a 100 (1), volume des effets de 0 a 100 (1), son coupe 0 ou 1 (1), octet de
+musique de 0 a 100 (1), volume des effets de 0 a 100 (1), son coupe et langue (1 : bit 0 coupe, bits 1 et 2 langue, 0 = Windows, 1 = francais, 2 = anglais), octet de
 controle egal a la somme des huit precedents (1). Un fichier absent, coupe ou modifie donne
 les reglages par defaut. Il est ecrit au plus une fois par seconde apres un changement, et a la
 fermeture normale.

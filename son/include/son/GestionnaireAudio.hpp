@@ -32,6 +32,12 @@ public:
     bool chargerSons(const char* dossier);
     // A appeler a chaque image : enchaine les deux musiques de partie.
     void mettreAJour();
+    // Musique du menu (menu.ogg) ou les deux pistes de partie.
+    void musiqueMenu(bool auMenu);
+    void definirLangue(int langue) {
+        m_reglages.langue = langue;
+        m_modifie = true;
+    }
 
     void traiterEvenement(const EvenementRegles& ev);
     void jouerEffet(EffetAudio effet);
@@ -76,6 +82,8 @@ private:
     nkentseu::audio::AudioSample m_musiques[NB_MUSIQUES]{};
     nkentseu::audio::AudioHandle m_voixMusique{};
     int m_piste = 0;
+    nkentseu::audio::AudioSample m_menu{};
+    bool m_auMenu = false;
 };
 
 } // namespace dames::son

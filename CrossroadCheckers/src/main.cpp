@@ -4,6 +4,7 @@
 #include "ecran/ui/ControleurHud.hpp"
 #include "sauvegarde/FilSauvegarde.hpp"
 #include "son/GestionnaireAudio.hpp"
+#include "Menu.hpp"
 #include "NKGui/Widgets/NkGuiWidgets.h"
 
 #include "NKContainers/String/NkFormat.h"
@@ -12,6 +13,18 @@
 #ifndef NK_MESURE_FPS
 #define NK_MESURE_FPS 1
 #endif
+
+#if defined(_WIN32)
+extern "C" __declspec(dllimport) unsigned short __stdcall GetUserDefaultUILanguage();
+#endif
+// Langue de Windows : 1 = francais, 2 = anglais.
+static int langueDuSysteme() {
+#if defined(_WIN32)
+    return (GetUserDefaultUILanguage() & 0x3FF) == 0x0C ? 1 : 2;
+#else
+    return 1;
+#endif
+}
 
 namespace {
 
@@ -46,13 +59,13 @@ const char *nomEcran(dames::ecran::ui::EcranActif e) noexcept {
 }
 
 class CrossroadApp final : public nkentseu::renderer::NkCanvasGuiApp {
+    friend struct dames::menu::Menu;  // il televerse ses images et ses polices
 protected:
     bool OnGuiInit() override {
         m_partie.reinitialiser();
         m_hud.ouvrirEcran(dames::ecran::ui::EcranActif::PartieEnCours);
         reprendreOuCommencer();
         m_audio.initialiser(dames::sauvegarde::dossierParDefaut());
-        m_audio.chargerSons("ressources/sons");
         m_hud.definirAudio(m_audio.reglages().volumeEffets, m_audio.reglages().coupe);
         const auto snap = dames::regles::extraireHudSnapshot(m_partie, false);
         m_hud.synchroniserPartie(snap, /*spectateur=*/false);
@@ -70,7 +83,10 @@ protected:
             }
         }
 #endif
-        m_partie.avancerTemps(static_cast<double>(deltaTime));
+        m_menu.dt = deltaTime;
+        m_menu.temps += deltaTime;
+        // Les pendules ne tournent que sur l'ecran de jeu.
+        if (!m_auMenu) m_partie.avancerTemps(static_cast<double>(deltaTime));
         // Les evenements de la logique declenchent les bruitages.
         for (int i = 0; i < m_partie.nombreEvenements(); ++i) {
             m_audio.traiterEvenement(m_partie.evenement(i));
@@ -95,7 +111,51 @@ protected:
         m_audio.arreter();
     }
 
+    // Echap : revient au menu, ou ferme les reglages.
+    bool OnKeyPress(const nkentseu::NkKeyPressEvent &event) override {
+        if (event.GetKey() != nkentseu::NkKey::NK_ESCAPE) return false;
+        if (m_auMenu) m_menu.reglages = m_menu.confirmer = false;
+        m_auMenu = true;
+        m_audio.musiqueMenu(true);
+        return true;
+    }
+
+    void dessinerMenu(nkentseu::nkgui::NkGuiDrawList &dl) {
+        const float w = LargeurLogique(), h = HauteurLogique();
+        if (m_menu.etape < dames::menu::Menu::NB_ETAPES && m_menu.temps > 0.1f) {
+            if (m_menu.etape == dames::menu::Menu::NB_ETAPES - 1) {
+                m_audio.chargerSons("ressources/sons");
+                m_audio.musiqueMenu(true);
+                ++m_menu.etape;
+            } else {
+                m_menu.chargerEtape(*this, fminf(w / 1440.0f, h / 900.0f));
+            }
+        }
+        const auto &p = m_partie.snapshot();
+        const bool peutReprendre = p.numeroTour > 0 && p.etat == dames::regles::EtatPartie::EnCours;
+        const auto &r = m_audio.reglages();
+        dames::menu::Choix choix{r.volumeMusique, r.volumeEffets, r.coupe,
+                                 r.langue != 0 ? r.langue : langueDuSysteme()};
+        const dames::menu::Choix avant = choix;
+        const auto action = m_menu.dessiner(dl, w, h, peutReprendre, choix);
+        if (choix.musique != avant.musique) m_audio.definirVolumeMusique(choix.musique);
+        if (choix.effets != avant.effets) m_audio.definirVolumeEffets(choix.effets);
+        if (choix.coupe != avant.coupe) m_audio.definirCoupe(choix.coupe);
+        if (choix.langue != avant.langue) m_audio.definirLangue(choix.langue);
+        if (action == dames::menu::Action::NouvellePartie) m_partie.reinitialiser();
+        if (action == dames::menu::Action::NouvellePartie || action == dames::menu::Action::Reprendre) {
+            m_auMenu = false;
+            m_menu.reglages = m_menu.jouerOuvert = false;
+            m_audio.musiqueMenu(false);
+        }
+        if (action == dames::menu::Action::Quitter) Quit();
+    }
+
     void OnDraw(nkentseu::nkgui::NkGuiDrawList &dl) override {
+        if (m_auMenu) {
+            dessinerMenu(dl);
+            return;
+        }
         using namespace nkentseu;
         using namespace nkentseu::renderer;
         const auto &modele = m_hud.modele();
@@ -182,6 +242,11 @@ private:
         using nkentseu::NkPointerPhase;
         auto &entree = Gui().input;
         entree.mousePos = {pointer.x / EchelleRendu(), pointer.y / EchelleRendu()};
+        m_menu.sx = entree.mousePos.x;
+        m_menu.sy = entree.mousePos.y;
+        if (pointer.phase == NkPointerPhase::NK_POINTER_DOWN) m_menu.clic = m_menu.appuye = true;
+        if (pointer.phase == NkPointerPhase::NK_POINTER_UP || pointer.phase == NkPointerPhase::NK_POINTER_CANCEL)
+            m_menu.appuye = false;
         if (pointer.phase == NkPointerPhase::NK_POINTER_DOWN) {
             entree.AddMouseButtonEvent(0, true);
         } else if (pointer.phase == NkPointerPhase::NK_POINTER_UP ||
@@ -264,6 +329,8 @@ private:
 
     dames::sauvegarde::FilSauvegarde m_filSauvegarde{};
     dames::son::GestionnaireAudio m_audio{};
+    dames::menu::Menu m_menu{};
+    bool m_auMenu = true;
     double m_depuisReglages = 0.0;
     double m_depuisSauvegarde = 0.0;
     double m_pireDepotMs = 0.0;

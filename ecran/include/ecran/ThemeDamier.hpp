@@ -35,7 +35,7 @@ inline constexpr ThemeDamier THEMES[] = {
     // Un jardin, tout en verts.
     {"Jardin",
      {218, 240, 224, 255}, {6, 92, 29, 255}, {1, 26, 8, 255}, {160, 160, 160, 255},
-     {240, 240, 240, 255}, {39, 79, 50, 255}, {30, 30, 30, 255}, {39, 79, 50, 255}},
+     {240, 240, 240, 255}, {39, 79, 50, 255}, {18, 26, 20, 255}, {39, 79, 50, 255}},
 };
 
 inline constexpr int NB_THEMES = static_cast<int>(sizeof(THEMES) / sizeof(THEMES[0]));

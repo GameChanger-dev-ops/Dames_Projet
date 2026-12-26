@@ -24,7 +24,7 @@ inline i32 signeI32(i32 v) {
 
 struct ChainResult {
     i32 nbCaptures = 0;
-    Case destination{-1, -1};
+    Case destination{-1, -1}; Case cible{-1, -1};
     Case captures[20]{};
 };
 
@@ -68,16 +68,10 @@ void explorerChaines(
                 }
             }
             copie[r][c] = Piece{};
-            copie[mr][mc] = Piece{};
-            bool promu = false;
-            TypePiece nextType = TypePiece::Pion;
-            if ((joueur == Couleur::Blanc && lr == 0) || (joueur == Couleur::Noir && lr == 9)) {
-                nextType = TypePiece::Dame;
-                promu = true;
-            }
-            copie[lr][lc] = Piece{joueur, nextType};
+            // Passer sur la derniere rangee ne promeut pas : le pion continue en pion.
+            copie[lr][lc] = Piece{joueur, TypePiece::Pion};
 
-            explorerChaines(copie, joueur, lr, lc, estDame || promu, utilisee, courantCaps, courantCount + 1, meilleur);
+            explorerChaines(copie, joueur, lr, lc, false, utilisee, courantCaps, courantCount + 1, meilleur);
             utilisee[mr][mc] = false;
         } else {
             i32 cr = r + dr;
@@ -104,7 +98,6 @@ void explorerChaines(
                     }
                 }
                 copie[r][c] = Piece{};
-                copie[cr][cc] = Piece{};
                 copie[lr][lc] = Piece{joueur, TypePiece::Dame};
 
                 explorerChaines(copie, joueur, lr, lc, true, utilisee, courantCaps, courantCount + 1, meilleur);
@@ -116,7 +109,7 @@ void explorerChaines(
         }
     }
 
-    if (!extensionTrouvee && courantCount > meilleur.nbCaptures) {
+    const bool surCible = r == meilleur.cible.ligne && c == meilleur.cible.colonne; if (!extensionTrouvee && courantCount > 0 && (courantCount > meilleur.nbCaptures || (courantCount == meilleur.nbCaptures && surCible))) {
         meilleur.nbCaptures = courantCount;
         meilleur.destination = Case{r, c};
         for (i32 i = 0; i < courantCount && i < 20; ++i) {
@@ -239,7 +232,7 @@ bool Partie::trouverMeilleurCoup(Couleur joueur, Case origine, Case destination,
     bool utilisee[10][10]{};
     Case courant[20]{};
     ChainResult res{};
-    explorerChaines(m_snapshot.plateau, joueur, origine.ligne, origine.colonne, p.type == TypePiece::Dame, utilisee, courant, 0, res);
+    res.cible = destination; explorerChaines(m_snapshot.plateau, joueur, origine.ligne, origine.colonne, p.type == TypePiece::Dame, utilisee, courant, 0, res);
 
     if (res.nbCaptures > 0) {
         outCoup.origine = origine;

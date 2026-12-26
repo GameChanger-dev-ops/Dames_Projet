@@ -146,6 +146,62 @@ int executerTestsReglesS3() {
         }
     }
 
+    // 7) Les pieces prises restent sur le damier jusqu'a la fin de la rafle
+    {
+        SnapshotPartie snap = plateauVide(Couleur::Blanc);
+        snap.plateau[0][1] = Piece{Couleur::Blanc, TypePiece::Dame};
+        snap.plateau[9][4] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[7][2] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[3][4] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[1][8] = Piece{Couleur::Noir, TypePiece::Pion};
+
+        Partie p;
+        p.chargerSnapshot(snap);
+
+        // Deux prises au maximum. En enlevant les pions au fur et a mesure,
+        // la dame en trouverait une troisieme.
+        Coup rafle{Case{0, 1}, Case{0, 9}, {}, 0, false};
+        if (!p.appliquerCoup(rafle) || p.snapshot().scoreBlanc != 2) {
+            return 107;
+        }
+    }
+
+    // 8) Un pion qui atteint la derniere rangee en pleine rafle continue en pion
+    {
+        SnapshotPartie snap = plateauVide(Couleur::Blanc);
+        snap.plateau[2][3] = Piece{Couleur::Blanc, TypePiece::Pion};
+        snap.plateau[1][4] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[3][8] = Piece{Couleur::Noir, TypePiece::Pion};  // a portee d'une dame seulement
+
+        Partie p;
+        p.chargerSnapshot(snap);
+
+        // Une seule prise, puis le pion est promu parce que son coup finit la.
+        Coup prise{Case{2, 3}, Case{0, 5}, {}, 0, false};
+        if (!p.appliquerCoup(prise) || p.snapshot().scoreBlanc != 1 ||
+            p.snapshot().plateau[0][5].type != TypePiece::Dame) {
+            return 108;
+        }
+    }
+
+    // 9) Deux rafles aussi longues : le joueur choisit celle qu'il veut
+    {
+        SnapshotPartie snap = plateauVide(Couleur::Blanc);
+        snap.plateau[5][4] = Piece{Couleur::Blanc, TypePiece::Pion};
+        snap.plateau[4][3] = Piece{Couleur::Noir, TypePiece::Pion};
+        snap.plateau[4][5] = Piece{Couleur::Noir, TypePiece::Pion};
+
+        Partie gauche;
+        gauche.chargerSnapshot(snap);
+        Partie droite;
+        droite.chargerSnapshot(snap);
+
+        if (!gauche.appliquerCoup(Coup{Case{5, 4}, Case{3, 2}, {}, 0, false}) ||
+            !droite.appliquerCoup(Coup{Case{5, 4}, Case{3, 6}, {}, 0, false})) {
+            return 109;
+        }
+    }
+
     return 0;
 }
 

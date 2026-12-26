@@ -47,6 +47,7 @@ void GestionnaireAudio::arreter() {
     for (auto& musique : m_musiques) {
         if (musique.IsValid()) nkentseu::audio::AudioLoader::Free(musique);
     }
+    if (m_menu.IsValid()) nkentseu::audio::AudioLoader::Free(m_menu);
     m_moteurPret = false;
 }
 
@@ -76,17 +77,28 @@ bool GestionnaireAudio::chargerSons(const char* dossier) {
         const nkentseu::NkPath chemin = base / pistes[i];
         if (nkentseu::NkFile::Exists(chemin)) m_musiques[i] = AudioLoader::Load(chemin.CStr());
     }
+    const nkentseu::NkPath cheminMenu = base / "menu.ogg";
+    if (nkentseu::NkFile::Exists(cheminMenu)) m_menu = AudioLoader::Load(cheminMenu.CStr());
     if (m_musiqueActive) lancerPiste();
     return true;
 }
 
 void GestionnaireAudio::lancerPiste() {
     m_voixMusique = {};
-    if (!m_moteurPret || !m_musiques[m_piste].IsValid()) return;
+    const auto &son = m_auMenu ? m_menu : m_musiques[m_piste];
+    if (!m_moteurPret || !son.IsValid()) return;
     nkentseu::audio::VoiceParams params;
     params.volume = m_reglages.coupe ? 0.0f : m_reglages.volumeMusique;
     params.bus = "Music";
-    m_voixMusique = nkentseu::audio::AudioEngine::Instance().Play(m_musiques[m_piste], params);
+    m_voixMusique = nkentseu::audio::AudioEngine::Instance().Play(son, params);
+}
+
+void GestionnaireAudio::musiqueMenu(bool auMenu) {
+    if (m_auMenu == auMenu && m_voixMusique.IsValid()) return;
+    m_auMenu = auMenu;
+    if (!m_musiqueActive) return;
+    if (m_moteurPret && m_voixMusique.IsValid()) nkentseu::audio::AudioEngine::Instance().Stop(m_voixMusique);
+    lancerPiste();
 }
 
 void GestionnaireAudio::mettreAJour() {

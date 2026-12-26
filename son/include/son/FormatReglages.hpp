@@ -8,6 +8,7 @@ struct ReglagesAudio {
     float volumeMusique = 0.6f;
     float volumeEffets = 0.8f;
     bool coupe = false;
+    int langue = 0;  // 0 = celle de Windows, 1 = francais, 2 = anglais
 };
 
 constexpr int TAILLE_REGLAGES = 9;

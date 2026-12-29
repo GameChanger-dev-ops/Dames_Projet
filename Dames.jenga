@@ -100,6 +100,7 @@ with workspace("Dames"):
         links(["regles"])
         objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
         targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        usenkcanvasreseau(["NKNetwork"])
 
     with project("sauvegarde"):
         staticlib()
@@ -124,9 +125,10 @@ with workspace("Dames"):
             "%{wks.location}/regles/include",
             "%{wks.location}/son/include",
             "%{wks.location}/sauvegarde/include",
+            "%{wks.location}/reseau/include",
         ])
-        dependson(["regles", "son", "sauvegarde"])
-        links(["regles", "son", "sauvegarde"])
+        dependson(["regles", "son", "sauvegarde", "reseau"])
+        links(["reseau", "regles", "son", "sauvegarde"])
         objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
         targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
-        usenkcanvasreseau(["NKFileSystem", "NKThreading", "NKTime", "NKAudio"])
+        usenkcanvasreseau(["NKFileSystem", "NKThreading", "NKTime", "NKAudio", "NKNetwork"])

@@ -2,6 +2,7 @@
 #include "TestSynchro.hpp"
 #include "TestSauvegarde.hpp"
 #include "TestReglages.hpp"
+#include "TestReseau.hpp"
 
 #include "NKContainers/String/NkString.h"
 
@@ -86,6 +87,12 @@ int main(int argc, char** argv) {
     const int codeReglages = testReglages();
     if (codeReglages != 0) {
         return codeReglages;
+    }
+
+    // Deux parties reliees par le reseau (tests/src/TestReseau.cpp).
+    const int codeReseau = testReseau();
+    if (codeReseau != 0) {
+        return codeReseau;
     }
 
     return 0;

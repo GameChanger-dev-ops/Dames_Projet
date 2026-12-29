@@ -45,8 +45,24 @@ struct Jeu {
         const bool dessus = mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h;
         dl.AddRectFilled(r, dessus ? teinte(245, 133, 63) : teinte(107, 74, 86), r.h * 0.5f);
         if (!dessus) dl.AddRectFilled(gui::NkRect{r.x + 2, r.y + 2, r.w - 4, r.h - 4}, teinte(34, 26, 33), r.h * 0.5f - 2);
-        nkentseu::renderer::NkTexte(dl, f, r.x + 20, r.y + 10, nom, teinte(255, 248, 236));
+        nkentseu::renderer::NkTexte(dl, f, r.x + (r.w - largeur(f, nom)) * 0.5f, r.y + (r.h - hauteur(f)) * 0.5f, nom, teinte(255, 248, 236));
         return dessus && clic;
+    }
+
+    static float32 largeur(gui::NkGuiFont *f, const char *t) { return nkentseu::renderer::NkTexteLargeur(f, t); }
+    static float32 hauteur(gui::NkGuiFont *f) { return nkentseu::renderer::NkTexteHauteurLigne(f, 18.0f); }
+
+    // Le nom et la pendule d'un joueur ; un cadre orange quand c'est a lui de jouer.
+    static void carteJoueur(gui::NkGuiDrawList &dl, const gui::NkRect &r, gui::NkGuiFont *grand, gui::NkGuiFont *normal,
+                            const char *nom, double secondes, bool actif) {
+        dl.AddRectFilled(r, actif ? teinte(245, 133, 63) : teinte(66, 48, 60), 14.0f);
+        dl.AddRectFilled(gui::NkRect{r.x + 2, r.y + 2, r.w - 4, r.h - 4}, teinte(44, 32, 43), 12.0f);
+        char temps[16];
+        const int t = static_cast<int>(secondes);
+        nkentseu::NkSPrintf(temps, "%d:%02d", t / 60, t % 60);
+        nkentseu::renderer::NkTexte(dl, normal, r.x + 16, r.y + (r.h - hauteur(normal)) * 0.5f, nom, teinte(255, 241, 218));
+        nkentseu::renderer::NkTexte(dl, grand, r.x + r.w - 16 - largeur(grand, temps), r.y + (r.h - hauteur(grand)) * 0.5f, temps,
+                                    actif ? teinte(255, 154, 74) : teinte(255, 241, 218));
     }
 
     ActionJeu dessiner(gui::NkGuiDrawList &dl, float32 w, float32 h, dames::regles::Partie &partie,
@@ -56,10 +72,18 @@ struct Jeu {
         ActionJeu action = ActionJeu::Aucune;
         dl.AddRectFilled(gui::NkRect{0, 0, w, h}, teinte(24, 17, 25));
 
-        const float32 panneau = 280.0f;
-        const float32 cote = fmaxf(200.0f, fminf(h - 32.0f, w - panneau - 48.0f));
-        const gui::NkRect zone{16.0f, (h - cote) * 0.5f, cote, cote};
         const auto &etat = partie.snapshot();
+        const char *blancs = tr("Blancs", "White"), *noirs = tr("Noirs", "Black");
+        const char *trait = etat.trait == dames::regles::Couleur::Blanc ? tr("Aux blancs", "White to play") : tr("Aux noirs", "Black to play");
+        const char *nomTheme = tr("Changer le th\xC3\xA8me", "Change theme");
+        // Le damier et son panneau forment un bloc centre. Le panneau prend la place
+        // libre, sans depasser la moitie du damier ni couper ses textes.
+        const float32 besoin = fmaxf(largeur(normal, blancs) + largeur(grand, "00:00") + 48.0f,
+                                     fmaxf(largeur(grand, tr("Aux blancs", "White to play")), largeur(normal, nomTheme) + 40.0f)) + 32.0f;
+        const float32 mini = fmaxf(260.0f, besoin);
+        const float32 cote = fmaxf(200.0f, fminf(h - 32.0f, w - mini - 48.0f));
+        const float32 panneau = fmaxf(mini, fminf(w - cote - 48.0f, cote * 0.5f));
+        const gui::NkRect zone{fmaxf(16.0f, (w - cote - 16.0f - panneau) * 0.5f), (h - cote) * 0.5f, cote, cote};
         const bool enCours = etat.etat == EtatPartie::EnCours;
 
         if (tourCalcule != etat.numeroTour) {
@@ -102,18 +126,21 @@ struct Jeu {
             }
         }
 
-        const float32 x = zone.x + cote + 24.0f;
-        char ligne[96];
+        // Le panneau : les noirs en haut et les blancs en bas, comme sur le damier.
+        const float32 hp = fmaxf(cote, fminf(h - 32.0f, 2.0f * hauteur(grand) + 300.0f));
+        const gui::NkRect fond{zone.x + cote + 16.0f, (h - hp) * 0.5f, panneau, hp};
+        dl.AddRectFilled(fond, teinte(34, 26, 33), 0.015f * cote);
+        const float32 x = fond.x + 16.0f, l = fond.w - 32.0f, hc = hauteur(grand) + 24.0f;
         const bool blanc = etat.trait == dames::regles::Couleur::Blanc;
-        nkentseu::renderer::NkTexte(dl, grand, x, 30, blanc ? tr("Aux blancs", "White to play") : tr("Aux noirs", "Black to play"), teinte(255, 154, 74));
-        const int b = static_cast<int>(etat.pendule.tempsRestantBlanc), n = static_cast<int>(etat.pendule.tempsRestantNoir);
-        nkentseu::NkSPrintf(ligne, "%s  %d:%02d", tr("Blancs", "White"), b / 60, b % 60);
-        nkentseu::renderer::NkTexte(dl, normal, x, 90, ligne, teinte(255, 241, 218));
-        nkentseu::NkSPrintf(ligne, "%s  %d:%02d", tr("Noirs", "Black"), n / 60, n % 60);
-        nkentseu::renderer::NkTexte(dl, normal, x, 122, ligne, teinte(255, 241, 218));
-        if (bouton(dl, normal, {x, 180, 220, 44}, tr("Changer le th\xC3\xA8me", "Change theme"), mx, my, clic))
-            theme = (theme + 1) % dames::ecran::NB_THEMES;
-        if (bouton(dl, normal, {x, 234, 220, 44}, "Menu", mx, my, clic)) action = ActionJeu::Menu;
+        carteJoueur(dl, {x, fond.y + 16.0f, l, hc}, grand, normal, noirs, etat.pendule.tempsRestantNoir, enCours && !blanc);
+        carteJoueur(dl, {x, fond.y + fond.h - 16.0f - hc, l, hc}, grand, normal, blancs, etat.pendule.tempsRestantBlanc, enCours && blanc);
+
+        const float32 hb = fmaxf(44.0f, hauteur(normal) + 16.0f);
+        float32 y = fond.y + (fond.h - hauteur(grand) - 2.0f * hb - 28.0f) * 0.5f;
+        if (enCours) nkentseu::renderer::NkTexte(dl, grand, fond.x + (fond.w - largeur(grand, trait)) * 0.5f, y, trait, teinte(255, 154, 74));
+        y += hauteur(grand) + 18.0f;
+        if (bouton(dl, normal, {x, y, l, hb}, nomTheme, mx, my, clic)) theme = (theme + 1) % dames::ecran::NB_THEMES;
+        if (bouton(dl, normal, {x, y + hb + 10.0f, l, hb}, "Menu", mx, my, clic)) action = ActionJeu::Menu;
 
         if (!enCours) {
             dl.AddRectFilled(zone, teinte(12, 8, 14, 0.75f));
